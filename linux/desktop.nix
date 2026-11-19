@@ -43,6 +43,17 @@ in
       "systemd/user/graphical-session.target.wants/vicinae.service".force = true;
     };
 
+    # The system keychain (Secret Service) is KDE's ksecretd, installed by
+    # pacman's kwallet. KDE ships a D-Bus service file for its own name only,
+    # org.kde.secretservicecompat, so outside Plasma nothing starts it. This
+    # file lets the session bus start it when an app first asks for
+    # org.freedesktop.secrets.
+    dataFile."dbus-1/services/org.freedesktop.secrets.service".text = ''
+      [D-BUS Service]
+      Name=org.freedesktop.secrets
+      Exec=/usr/bin/ksecretd
+    '';
+
     # Desktop entry for opening files in nvim via ghostty
     desktopEntries.nvim-ghostty = {
       name = "Neovim (Ghostty)";
