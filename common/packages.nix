@@ -18,7 +18,7 @@
     unrar
     unzip
     btop
-    nvtopPackages.full
+    nvtopPackages
     bitwarden-cli
 
     chafa

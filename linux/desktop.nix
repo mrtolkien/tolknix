@@ -4,6 +4,7 @@ let
   editor = [ "nvim-ghostty.desktop" ];
   browser = [ "firefox.desktop" ];
   imageViewer = [ "org.gnome.Loupe.desktop" ];
+  mediaPlayer = [ "org.kde.haruna.desktop" ];
   todoist = [ "com.todoist.Todoist.desktop" ];
 in
 {
@@ -100,6 +101,26 @@ in
         "image/gif" = imageViewer;
         "image/webp" = imageViewer;
         "image/svg+xml" = imageViewer;
+        # Video and audio → Haruna
+        "video/mp4" = mediaPlayer;
+        "video/x-matroska" = mediaPlayer;
+        "video/mpeg" = mediaPlayer;
+        "video/ogg" = mediaPlayer;
+        "video/quicktime" = mediaPlayer;
+        "video/vnd.avi" = mediaPlayer;
+        "video/mp2t" = mediaPlayer;
+        "video/webm" = mediaPlayer;
+        "video/x-ms-wmv" = mediaPlayer;
+        "audio/aac" = mediaPlayer;
+        "audio/ac3" = mediaPlayer;
+        "audio/flac" = mediaPlayer;
+        "audio/mp4" = mediaPlayer;
+        "audio/mpeg" = mediaPlayer;
+        "audio/ogg" = mediaPlayer;
+        "audio/vnd.wave" = mediaPlayer;
+        "audio/webm" = mediaPlayer;
+        "audio/x-matroska" = mediaPlayer;
+        "audio/x-mpegurl" = mediaPlayer;
         # Scheme handlers
         "x-scheme-handler/terminal" = [ "Ghostty.desktop" ];
         "x-scheme-handler/todoist" = todoist;
