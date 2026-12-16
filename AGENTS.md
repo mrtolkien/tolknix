@@ -24,7 +24,7 @@ nix flake check
 
 # Apply
 home-manager switch --flake .#tolki@cachyos   # Linux
-sudo -H darwin-rebuild switch --flake .#mbp   # macOS
+sudo -H darwin-rebuild switch --flake .#studio   # macOS workstation
 ```
 
 `nix flake check` runs `nixfmt --check`, `statix` and `deadnix`, and builds the
@@ -35,7 +35,7 @@ files must be `git add`ed first, or the flake does not see them.
 
 | Target           | Platform | System         | User         | Scope                      |
 | ---------------- | -------- | -------------- | ------------ | -------------------------- |
-| `#mbp`           | macOS    | aarch64-darwin | garymialaret | Full system via nix-darwin |
+| `#studio`        | macOS    | aarch64-darwin | tolki        | Full system via nix-darwin, with Homebrew casks |
 | `#tolki@cachyos` | Linux    | x86_64-linux   | tolki        | User environment only      |
 
 ## Layout
@@ -48,12 +48,12 @@ files must be `git add`ed first, or the flake does not see them.
 | `darwin/configuration.nix` | nix-darwin system settings                          |
 | `darwin/home.nix`          | macOS home-manager entry                            |
 | `darwin/packages.nix`      | macOS-only packages                                 |
+| `darwin/apps.nix`          | Homebrew casks: the graphical applications         |
 | `linux/home.nix`           | Linux home-manager entry: identity, locale, Nix GC  |
 | `linux/desktop.nix`        | Hyprland, Noctalia, IME, MIME associations          |
 | `linux/vicinae.nix`        | Vicinae daemon, settings, Leader Key extension      |
 | `linux/packages.nix`       | Linux-only packages                                 |
 | `*/dotfiles/`              | Config files, mirroring the layout of `~/.config`   |
-| `darwin/scripts/`          | AeroSpace scripts, linked into `~/scripts`          |
 
 ## Conventions
 
@@ -104,8 +104,25 @@ hyprctl reload && hyprctl configerrors
 
 ## macOS
 
-- The macOS target cannot be built on Linux, but it can be evaluated there:
-  `nix eval .#darwinConfigurations.mbp.system.drvPath`.
+- Graphical applications come from Homebrew casks declared in
+  `darwin/apps.nix`; nix-homebrew installs Homebrew itself. Command-line tools
+  stay in Nix.
+- OmniWM is the window manager, with its own workspace bar and borders. It
+  is a cask. `darwin/dotfiles/omniwm/init.luau` mirrors the Hyprland bindings
+  with the left Option key in place of Super, and Control + left Option in
+  place of Control + Super. Keep the two in step when a binding changes.
+- OmniWM's `~/.config/omniwm/settings.luau` is not in this repository: the
+  Settings UI writes it. Its default shortcuts were changed once from
+  `Option` to `Left Option`, so that the right Option key of the keyboard's
+  accent layer still types accents. Keep new shortcuts on `Left Option`.
+- Check that OmniWM loaded `init.luau` with a temporary `omniwm.log("probe")`
+  line and `log stream --predicate 'subsystem == "com.barut.OmniWM"'`.
+- Raycast stands in for Vicinae. Its settings live in its own database:
+  `darwin/dotfiles/raycast/leader-key.json` is the managed copy of the Leader
+  Key tree, loaded with the extension's Import Config command.
+- The macOS target can be evaluated on Linux:
+  `nix eval .#darwinConfigurations.studio.system.drvPath`.
+- The macOS target cannot be built on Linux.
 - Without `xdg.enable`, lazygit reads its config from
   `~/Library/Application Support/`; `common/home.nix` picks the path per
   platform.

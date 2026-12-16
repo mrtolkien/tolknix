@@ -23,6 +23,8 @@ hl.bind(
 	)
 )
 
+hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("handy --toggle-transcription"))
+
 -- TODO: Replace with noctalia screenshot once it supports screenshotting the active window
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/hyprshot_menu.sh"))
 

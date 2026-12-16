@@ -1,8 +1,9 @@
-{ pkgs, ... }:
+{ pkgs, username, ... }:
 
 {
-  # nix-darwin does not manage the Nix installation or its daemon here, so
-  # nix.* options such as nix.gc are unavailable; collect garbage manually.
+  # Nix is installed and updated by the Determinate installer, so nix-darwin
+  # does not manage it: nix.* options such as nix.gc are unavailable. Collect
+  # garbage manually.
   nix.enable = false;
 
   # Enable fonts dir
@@ -14,19 +15,18 @@
 
   programs.fish.enable = true;
   environment.shells = [ pkgs.fish ];
-  # TODO: services.karabiner-elements.enable = true;
 
-  users.knownUsers = [ "garymialaret" ];
-  users.users.garymialaret = {
-    name = "garymialaret";
+  users.knownUsers = [ username ];
+  users.users.${username} = {
+    name = username;
     uid = 501;
     gid = 20;
-    home = "/Users/garymialaret";
+    home = "/Users/${username}";
     shell = pkgs.fish;
   };
 
   system = {
-    primaryUser = "garymialaret";
+    primaryUser = username;
     stateVersion = 4;
 
     # MacOS system configuration
@@ -43,11 +43,27 @@
 
       dock = {
         autohide = true;
-        show-recents = true;
+        show-recents = false;
+        # The Dock holds the daily applications and nothing else.
+        persistent-apps = [
+          "/Applications/Ghostty.app"
+          "/Applications/T3 Code (Beta).app"
+          "/Applications/Orion.app"
+          "/Applications/Obsidian.app"
+          "/Applications/Todoist.app"
+          "/Applications/Beeper Desktop.app"
+          "/Applications/Discord.app"
+        ];
+        persistent-others = [ ];
         showhidden = true;
         launchanim = true;
         orientation = "left";
         tilesize = 48;
+        # AeroSpace keeps the windows of hidden workspaces in a corner of the
+        # screen. Grouping by application keeps Mission Control readable, and
+        # a fixed order of Spaces keeps macOS from moving them around.
+        expose-group-apps = true;
+        mru-spaces = false;
       };
 
       finder = {
@@ -60,11 +76,34 @@
       trackpad = {
         TrackpadThreeFingerDrag = false;
       };
+
+      CustomUserPreferences = {
+        # Command + Space belongs to Raycast: turn off Spotlight's shortcut
+        # (symbolic hotkey 64) and give the same chord to Raycast (key code 49
+        # is Space). Raycast reads its hotkey when it starts.
+        "com.apple.symbolichotkeys".AppleSymbolicHotKeys."64" = {
+          enabled = false;
+          value = {
+            parameters = [
+              32
+              49
+              1048576
+            ];
+            type = "standard";
+          };
+        };
+        "com.raycast.macos".raycastGlobalHotkey = "Command-49";
+      };
     };
 
     keyboard = {
       enableKeyMapping = true;
     };
+
+    # Make the running session read the changed shortcuts without a logout.
+    activationScripts.postActivation.text = ''
+      sudo -u ${username} /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+    '';
   };
 
 }

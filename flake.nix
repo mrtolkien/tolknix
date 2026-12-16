@@ -7,6 +7,8 @@
     darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    # Installs Homebrew itself, which nix-darwin's homebrew module then drives
+    nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
   outputs =
@@ -15,6 +17,7 @@
       nixpkgs,
       home-manager,
       darwin,
+      nix-homebrew,
       ...
     }:
     let
@@ -23,13 +26,39 @@
         nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-darwin" ] (
           system: f nixpkgs.legacyPackages.${system}
         );
+
+      # A macOS machine: nix-darwin with home-manager for its one user
+      mkDarwin =
+        {
+          username,
+          extraModules ? [ ],
+        }:
+        darwin.lib.darwinSystem {
+          system = "aarch64-darwin";
+          specialArgs = { inherit username; };
+
+          modules = [
+            ./darwin/configuration.nix
+            home-manager.darwinModules.home-manager
+            {
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                extraSpecialArgs = { inherit username; };
+                users.${username} = import ./darwin/home.nix;
+                backupFileExtension = ".bak";
+              };
+            }
+          ]
+          ++ extraModules;
+        };
     in
     {
       # `nix fmt` formats every Nix file with the official formatter
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
 
-      # `nix flake check` verifies formatting, lints, and builds this machine's
-      # configuration without applying it
+      # `nix flake check` verifies formatting, lints, and builds the
+      # configurations of this platform without applying them
       checks = forAllSystems (
         pkgs:
         {
@@ -56,26 +85,18 @@
           home = self.homeConfigurations."tolki@cachyos".activationPackage;
         }
         // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-          system = self.darwinConfigurations.mbp.system;
+          studio = self.darwinConfigurations.studio.system;
         }
       );
 
-      # macOS configuration via nix-darwin + home-manager
+      # macOS configurations via nix-darwin + home-manager
       darwinConfigurations = {
-        mbp = darwin.lib.darwinSystem {
-          system = "aarch64-darwin";
-
-          modules = [
-            ./darwin/configuration.nix
-            home-manager.darwinModules.home-manager
-            {
-              home-manager = {
-                useGlobalPkgs = true;
-                useUserPackages = true;
-                users.garymialaret = import ./darwin/home.nix;
-                backupFileExtension = ".bak";
-              };
-            }
+        # Mac Studio, the workstation
+        studio = mkDarwin {
+          username = "tolki";
+          extraModules = [
+            nix-homebrew.darwinModules.nix-homebrew
+            ./darwin/apps.nix
           ];
         };
       };

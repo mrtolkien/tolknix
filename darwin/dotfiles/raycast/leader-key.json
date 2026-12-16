@@ -1,0 +1,53 @@
+{
+  "type": "group",
+  "actions": [
+    {
+      "key": "o",
+      "type": "command",
+      "value": "open -a Obsidian",
+      "label": "Obsidian"
+    },
+    {
+      "key": "e",
+      "type": "command",
+      "value": "open -a Finder",
+      "label": "Finder"
+    },
+    {
+      "key": "w",
+      "type": "command",
+      "value": "open -a Orion",
+      "label": "Orion"
+    },
+    {
+      "key": "t",
+      "type": "command",
+      "value": "open -a Todoist",
+      "label": "Todoist"
+    },
+    {
+      "key": "b",
+      "type": "command",
+      "value": "open -a 'Beeper Desktop'",
+      "label": "Beeper"
+    },
+    {
+      "key": "c",
+      "type": "command",
+      "value": "open -a 'T3 Code (Beta)'",
+      "label": "T3 Code"
+    },
+    {
+      "key": "d",
+      "type": "command",
+      "value": "open -a Discord",
+      "label": "Discord"
+    },
+    {
+      "key": "m",
+      "type": "command",
+      "value": "open -a 'YouTube Music'",
+      "label": "YouTube Music"
+    }
+  ]
+}

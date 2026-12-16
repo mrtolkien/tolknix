@@ -73,13 +73,13 @@ sh <(curl -L https://nixos.org/nix/install) --daemon
 git clone <repo-url> tolknix
 cd tolknix
 
-sudo -H nix run nix-darwin -- switch --flake .#mbp
+sudo -H nix run nix-darwin -- switch --flake .#studio
 ```
 
 Subsequent updates:
 
 ```bash
-sudo -H darwin-rebuild switch --flake .#mbp
+sudo -H darwin-rebuild switch --flake .#studio
 ```
 
 #### Changing the macOS username
@@ -122,7 +122,7 @@ home.homeDirectory = "/Users/<new-username>";
 Then apply with:
 
 ```bash
-sudo -H nix run nix-darwin -- switch --flake .#mbp
+sudo -H nix run nix-darwin -- switch --flake .#studio
 ```
 
 Open a new terminal and verify:
@@ -161,7 +161,7 @@ nix flake update nixpkgs
 
 # Then rebuild to apply
 # macOS:
-sudo -H darwin-rebuild switch --flake .#mbp
+sudo -H darwin-rebuild switch --flake .#studio
 
 # Linux:
 home-manager switch --flake .#tolki@cachyos
@@ -180,7 +180,7 @@ Add to `darwin/packages.nix` or `linux/packages.nix`
 **macOS:**
 ```bash
 sudo -H darwin-rebuild --list-generations
-sudo -H darwin-rebuild switch --flake .#mbp --rollback
+sudo -H darwin-rebuild switch --flake .#studio --rollback
 ```
 
 **Linux:**
