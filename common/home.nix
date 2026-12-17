@@ -47,9 +47,34 @@ in
     fish = {
       enable = true;
 
-      # Enable vi keybindings
+      # Enable vi keybindings, then load the tool integrations from a cache.
+      # Their Home Manager integrations are off: each one ran its tool on every
+      # new shell to print the same script, about 100 ms in total. The cache is
+      # keyed by command line, and a store path changes when a tool is
+      # upgraded, which starts a new cache file. To regenerate them, delete
+      # ~/.cache/fish/init.
       interactiveShellInit = ''
         fish_vi_key_bindings
+
+        function __source_cached_init
+            set -l dir ~/.cache/fish/init
+            set -l file $dir/(string escape --style=var -- "$argv")
+            if not test -s $file
+                mkdir -p $dir
+                $argv >$file.tmp; and mv $file.tmp $file
+            end
+            source $file
+        end
+
+        __source_cached_init ${lib.getExe config.programs.zoxide.package} init fish
+        if test "$TERM" != dumb -a "$TERM" != linux
+            __source_cached_init ${lib.getExe config.programs.starship.package} init fish --print-full-init
+            enable_transience
+        end
+        __source_cached_init ${lib.getExe config.programs.carapace.package} _carapace fish
+        if not functions -q __direnv_export_eval
+            __source_cached_init ${lib.getExe config.programs.direnv.package} hook fish
+        end
       '';
 
       # Shared abbreviations
@@ -66,9 +91,7 @@ in
         # Add Nix profile to PATH first (critical for home-manager packages)
         fish_add_path ~/.nix-profile/bin
         fish_add_path /nix/var/nix/profiles/default/bin
-        if command -q go
-            fish_add_path (go env GOBIN)
-        end
+        fish_add_path ~/go/bin # what `go env GOBIN` gives, without its 34 ms
 
         function fish_greeting
             fastfetch
@@ -95,9 +118,20 @@ in
       historyWidget.command = "";
     };
     lsd.enable = true;
-    direnv.enable = true;
-    zoxide.enable = true;
-    carapace.enable = true;
+    # The fish integrations of these four are loaded from a cache, in
+    # fish.interactiveShellInit.
+    direnv = {
+      enable = true;
+      enableFishIntegration = false;
+    };
+    zoxide = {
+      enable = true;
+      enableFishIntegration = false;
+    };
+    carapace = {
+      enable = true;
+      enableFishIntegration = false;
+    };
     tealdeer.enable = true;
     fastfetch = {
       enable = true;
@@ -153,6 +187,7 @@ in
     # Shell prompt - using Linux colorful version as standard
     starship = {
       enable = true;
+      enableFishIntegration = false; # cached in fish.interactiveShellInit
       enableTransience = true; # Replaces previous prompts with custom string
       settings = builtins.fromTOML (builtins.readFile ./dotfiles/starship.toml);
     };

@@ -7,6 +7,9 @@
   nix-homebrew = {
     enable = true;
     user = username;
+    # Its fish integration ran `brew shellenv` in every new shell, about 17 ms;
+    # darwin/home.nix sets the same variables directly.
+    enableFishIntegration = false;
   };
 
   homebrew = {

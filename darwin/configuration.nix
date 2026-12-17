@@ -13,7 +13,12 @@
   nixpkgs.hostPlatform = "aarch64-darwin";
   nixpkgs.config.allowUnfree = true;
 
-  programs.fish.enable = true;
+  programs.fish = {
+    enable = true;
+    # Translate the system's shell init into fish at build time. Without it,
+    # foreign-env started bash three times in every new shell, about 40 ms.
+    useBabelfish = true;
+  };
   environment.shells = [ pkgs.fish ];
 
   users.knownUsers = [ username ];

@@ -48,7 +48,13 @@
 
       shellInit = lib.mkAfter ''
         # macOS-specific PATHs
-        fish_add_path /opt/homebrew/bin # brew
+        # The output of `brew shellenv fish`, which never changes
+        set -gx HOMEBREW_PREFIX /opt/homebrew
+        set -gx HOMEBREW_CELLAR /opt/homebrew/Cellar
+        set -gx HOMEBREW_REPOSITORY /opt/homebrew/Library/.homebrew-is-managed-by-nix
+        fish_add_path /opt/homebrew/bin /opt/homebrew/sbin
+        set -q INFOPATH; or set INFOPATH ""
+        set -gx INFOPATH /opt/homebrew/share/info $INFOPATH
         fish_add_path ~/Development/flutter/bin
         fish_add_path ~/.fvm_flutter/bin
         fish_add_path ~/.omlx/bin # oMLX
