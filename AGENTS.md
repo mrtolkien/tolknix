@@ -111,12 +111,27 @@ hyprctl reload && hyprctl configerrors
   is a cask. `darwin/dotfiles/omniwm/init.luau` mirrors the Hyprland bindings
   with the left Option key in place of Super, and Control + left Option in
   place of Control + Super. Keep the two in step when a binding changes.
+- For the moment, the two keymaps differ: on macOS, every window-management
+  key moved to the left hand. Q opens the Overview (Command + Q closes apps),
+  C cycles the column width (full width is the last preset in
+  `settings.luau`) and Control + P balances widths, while Hyprland still
+  uses Q to close windows and C/P to switch group tabs. Do not port these
+  changes to Hyprland unless asked.
 - OmniWM's `~/.config/omniwm/settings.luau` is not in this repository: the
   Settings UI writes it. Its default shortcuts were changed once from
   `Option` to `Left Option`, so that the right Option key of the keyboard's
   accent layer still types accents. Keep new shortcuts on `Left Option`.
+- Custom workspace bar widgets live in `darwin/dotfiles/omniwm/shell/widgets/`
+  and are linked file by file. `~/.config/omniwm/shell/shell.luau`, which
+  places them in the bar's lanes, is written by the Settings UI and is not in
+  this repository. Check that they load with
+  `omniwmctl query shell-widgets`.
 - Check that OmniWM loaded `init.luau` with a temporary `omniwm.log("probe")`
   line and `log stream --predicate 'subsystem == "com.barut.OmniWM"'`.
+- Global chords stay with the application that provides the action: Raycast
+  sets its own (Command + Space, the Leader Key, clipboard history), and so
+  does Handy (Left Option + Space). `init.luau` holds OmniWM's chords and
+  keeps them clear of theirs.
 - Raycast stands in for Vicinae. Its settings live in its own database:
   `darwin/dotfiles/raycast/leader-key.json` is the managed copy of the Leader
   Key tree, loaded with the extension's Import Config command.

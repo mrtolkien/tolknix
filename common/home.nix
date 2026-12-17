@@ -99,7 +99,44 @@ in
     zoxide.enable = true;
     carapace.enable = true;
     tealdeer.enable = true;
-    fastfetch.enable = true;
+    fastfetch = {
+      enable = true;
+      settings = {
+        # A config file without a module list shows only the logo. This is the
+        # default list from `fastfetch --gen-config`, without "packages": counting
+        # the Nix and Homebrew packages took about 130 ms on each new shell.
+        modules = [
+          "title"
+          "separator"
+          "os"
+          "host"
+          "kernel"
+          "uptime"
+          "shell"
+          "display"
+          "de"
+          "wm"
+          "wmtheme"
+          "theme"
+          "icons"
+          "font"
+          "cursor"
+          "terminal"
+          "terminalfont"
+          "cpu"
+          "gpu"
+          "memory"
+          "swap"
+          "disk"
+          "localip"
+          "battery"
+          "poweradapter"
+          "locale"
+          "break"
+          "colors"
+        ];
+      };
+    };
 
     # AI harness
     "pi-coding-agent".enable = true;

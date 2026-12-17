@@ -22,7 +22,7 @@
       "omniwm" # Tiling window manager, workspace bar and borders
       "raycast" # Launcher, in place of Vicinae
       "google-chrome"
-      "orion"
+      "firefox"
       "obsidian"
       "beeper"
       "discord"
@@ -32,6 +32,7 @@
       "handy" # Speech to text
       "tailscale-app"
       "orbstack" # Docker engine and CLI
+      "bettermouse"
 
       # Making
       "freecad"
@@ -43,6 +44,9 @@
       # Media and leisure
       "obs"
       "steam"
+
+      # TODO: TEMP
+      "orion"
     ];
   };
 }

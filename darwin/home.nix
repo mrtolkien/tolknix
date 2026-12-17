@@ -14,6 +14,8 @@
     inherit username;
     homeDirectory = "/Users/${username}";
 
+    # Stops /usr/bin/login from printing "Last login: ..." in each new terminal.
+    file.".hushlogin".text = "";
   };
 
   xdg.configFile = {
@@ -28,6 +30,12 @@
     # OmniWM (a cask, see apps.nix): key bindings and window rules. Its
     # settings.luau, in the same folder, stays writable for the Settings UI.
     "omniwm/init.luau".source = ./dotfiles/omniwm/init.luau;
+    # Workspace bar widgets, linked file by file: shell/shell.luau, which
+    # places them, and the rest of shell/ stay writable for the Settings UI.
+    "omniwm/shell/widgets" = {
+      source = ./dotfiles/omniwm/shell/widgets;
+      recursive = true;
+    };
   };
 
   # macOS-specific program overrides
@@ -43,6 +51,7 @@
         fish_add_path /opt/homebrew/bin # brew
         fish_add_path ~/Development/flutter/bin
         fish_add_path ~/.fvm_flutter/bin
+        fish_add_path ~/.omlx/bin # oMLX
       '';
     };
   };
