@@ -16,6 +16,13 @@
 
     # Stops /usr/bin/login from printing "Last login: ..." in each new terminal.
     file.".hushlogin".text = "";
+
+    # OmniWM refuses to load an image through a link into the Nix store, so the
+    # system-usage widget gets a real copy of its logo.
+    activation.omniwmLogo = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run install -m 644 ${./dotfiles/omniwm/m5-ultra.png} \
+        "$HOME/.config/omniwm/shell/widgets/system-usage/m5-ultra.png"
+    '';
   };
 
   xdg.configFile = {
