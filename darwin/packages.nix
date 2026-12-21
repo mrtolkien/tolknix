@@ -32,6 +32,7 @@
     ffmpeg # T3 Code's device panel encodes the Android emulator's screen with libx264
     qemu # the Windows 11 ARM machine that builds Moyo's Windows app, with no window
     llvm # llvm-ar, which NSH needs beside clang to build Rust for the web
+    openssl # OpenSSL 3 for Moyo's release-publish-test, which checks Ed25519 signatures; macOS ships LibreSSL
   ];
 
   # Moyo's justfile reads JAVA_HOME from ~/Android/jdk when it is not set.

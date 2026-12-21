@@ -123,6 +123,28 @@ local function atStripEdge(ctx: ConfigContext, direction: string): boolean?
 	return true
 end
 
+-- OmniWM's own directional focus, sent through omniwmctl. A callback that
+-- dispatches wm.cmd.focus is checked against the focused window of its
+-- snapshot, and OmniWM rejects it as staleWindowId when focus has moved since
+-- then, which happens right after a monitor switch. The script cannot see that
+-- rejection. omniwmctl acts on the current state and reports its result, so a
+-- failure is retried once and only shown when the retry fails too.
+local function focusNative(direction: string, retried: boolean?)
+	wm.launch({ "/opt/homebrew/bin/omniwmctl", "command", "focus", direction }, function(result: ConfigLaunchResult)
+		if result.status == "exited" and result.code == 0 then
+			return
+		end
+		if not retried then
+			focusNative(direction, true)
+			return
+		end
+		-- omniwmctl prints "error: <code>" on standard output.
+		local output = (result.stdout .. result.stderr):gsub("^%s+", ""):gsub("%s+$", "")
+		local detail = if output ~= "" then output else result.error or result.status
+		wm.notify("Focus " .. direction .. " failed: " .. detail)
+	end)
+end
+
 for key, direction in directions do
 	if direction == "left" or direction == "right" then
 		wm.keymap.set(main .. key, function(ctx: ConfigContext)
@@ -132,7 +154,7 @@ for key, direction in directions do
 			elseif monitor == "prev" and atStripEdge(ctx, direction) then
 				wm.dispatch(wm.cmd.focusMonitor("prev"))
 			else
-				wm.dispatch(wm.cmd.focus(direction))
+				focusNative(direction)
 			end
 		end, {
 			reads = { "placement", "workspaceWindows", "monitors", "frames", "details" },
@@ -230,6 +252,8 @@ wm.keymap.set("Control+Up Arrow", wm.cmd.toggleOverview())
 wm.keymap.set(main .. "Q", wm.cmd.toggleOverview())
 -- Searches the menu items of the focused app, like Help > Search.
 wm.keymap.set(main .. "M", wm.cmd.openCommandPalette("menu"))
+-- Comma is the Settings key of macOS (Command + Comma); this one opens OmniWM's.
+wm.keymap.set(move .. "Comma", wm.cmd.openSettings())
 -- WORKSPACES
 
 -- Ten workspaces per display, as the decades of hypr/workspaces.lua. The bar
