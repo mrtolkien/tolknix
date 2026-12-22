@@ -4,9 +4,13 @@
 -- menu. A click on another icon focuses that window.
 --
 -- Windows that share a Niri column (a stack or tabs) sit together in one
--- outlined group, so a tabbed column shows how many windows it holds.
+-- outlined group, so a tabbed column shows how many windows it holds. Tabs have
+-- their own colour; a tabbed column with a single window is no group yet, so
+-- init.luau tells about it through the "tabbed" variable.
 
 local look = require("../lib/look")
+
+local TABS = "#cba6f7"
 
 local function trimmed(text: string, limit: number): string
 	local length = utf8.len(text)
@@ -61,11 +65,15 @@ function render(ctx: Context)
 	end
 	-- Columns holding more than one window: a stack or tabs.
 	local perColumn: { [number]: number } = {}
+	local tabbed: { [number]: boolean } = {}
 	for _, item in workspace.windows do
 		if item.column ~= nil then
 			perColumn[item.column] = (perColumn[item.column] or 0) + 1
+			tabbed[item.column] = tabbed[item.column] or item.activeTab == true
 		end
 	end
+	local vars = ctx.data.vars or {}
+	local focusInTabs = vars["tabbed"] == "1"
 	for _, item in workspace.windows do
 		local shared = item.column ~= nil and (perColumn[item.column] or 0) > 1
 		-- Open a group for a run of windows in the same shared column.
@@ -80,8 +88,9 @@ function render(ctx: Context)
 					gap = 2 * scale,
 					pad = 1 * scale,
 					radius = look.radius(6 * scale),
-					border = "foreground/0.35",
-					borderWidth = 1,
+					border = if tabbed[item.column :: number] then TABS else "foreground/0.35",
+					borderWidth = if tabbed[item.column :: number] then 1.5 else 1,
+					fill = if tabbed[item.column :: number] then TABS .. "/0.18" else nil,
 				}
 			end
 		end
@@ -95,7 +104,7 @@ function render(ctx: Context)
 		})
 		if item.focused then
 			local title = titleOf(item)
-			place(ui.row({
+			local label: { [any]: any } = {
 				key = item.id,
 				gap = 5 * scale,
 				pad = 2 * scale,
@@ -104,8 +113,21 @@ function render(ctx: Context)
 				help = item.name .. " — " .. title,
 				onClick = "menu app",
 				icon,
-				look.text({ text = trimmed(title, limit), size = 13 * scale, weight = "medium" }),
-			}))
+			}
+			if focusInTabs then
+				label[#label + 1] = ui.symbol({
+					name = "rectangle.stack.fill",
+					w = 13 * scale,
+					h = 13 * scale,
+					color = TABS,
+				})
+				if not shared then
+					label.border = TABS
+					label.borderWidth = 1.5
+				end
+			end
+			label[#label + 1] = look.text({ text = trimmed(title, limit), size = 13 * scale, weight = "medium" })
+			place(ui.row(label))
 		else
 			place(ui.stack({
 				key = item.id,

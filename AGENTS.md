@@ -49,6 +49,7 @@ files must be `git add`ed first, or the flake does not see them.
 | `darwin/home.nix`          | macOS home-manager entry                            |
 | `darwin/packages.nix`      | macOS-only packages                                 |
 | `darwin/apps.nix`          | Homebrew casks: the graphical applications         |
+| `darwin/omniwm-companion/` | Small agent that completes OmniWM (see its main.m)  |
 | `linux/home.nix`           | Linux home-manager entry: identity, locale, Nix GC  |
 | `linux/desktop.nix`        | Hyprland, Noctalia, IME, MIME associations          |
 | `linux/vicinae.nix`        | Vicinae daemon, settings, Leader Key extension      |
@@ -108,15 +109,28 @@ hyprctl reload && hyprctl configerrors
   `darwin/apps.nix`; nix-homebrew installs Homebrew itself. Command-line tools
   stay in Nix.
 - OmniWM is the window manager, with its own workspace bar and borders. It
-  is a cask. `darwin/dotfiles/omniwm/init.luau` mirrors the Hyprland bindings
-  with the left Option key in place of Super, and Control + left Option in
-  place of Control + Super. Keep the two in step when a binding changes.
-- For the moment, the two keymaps differ: on macOS, every window-management
-  key moved to the left hand. Q opens the Overview (Command + Q closes apps),
-  C cycles the column width (full width is the last preset in
-  `settings.luau`) and Control + P balances widths, while Hyprland still
-  uses Q to close windows and C/P to switch group tabs. Do not port these
-  changes to Hyprland unless asked.
+  is a cask. `darwin/dotfiles/omniwm/init.luau` holds its bindings, with the
+  left Option key in place of Hyprland's Super, and Control + left Option in
+  place of Control + Super.
+- The two keymaps differ. On macOS, the left hand holds the window keys and the
+  right hand the things to summon (scratchpads, the Quake terminal, menus).
+  Focus and moves stop at the edge of a display: P goes to the other one, and L
+  lends a window to an empty workspace there. Do not port these changes to Hyprland unless asked.
+- `darwin/dotfiles/omniwm/keymap.json` is the drawing that Option + J shows.
+  Change it together with `init.luau`, and look at the result with
+  `omniwm-companion render <json> <png>`.
+- `darwin/omniwm-companion/` is a small agent in Objective-C, started by
+  launchd: the edge glow where windows are hidden, the pointer that hides
+  while typing, the pause before the macOS menu bar, and the keymap drawing.
+  It must never become the active app, and it must need no macOS permission: a
+  new build has a new signature, which would lose the permission.
+- `darwin/dotfiles/omniwm/scratchpad.sh` opens the scratchpad of one app. Both
+  `init.luau` and the Leader Key call it.
+- Resizing or opening a window must not change the others: keep
+  `niri.shrinkToFit` off. Option + Z fits them on demand.
+- The Quake terminal is the same square on both displays, although OmniWM has
+  one pair of percentages. `settings.luau` reads them from `quake.luau` beside
+  it, which `quake-size.sh` rewrites when the terminal opens on another display.
 - OmniWM's `~/.config/omniwm/settings.luau` is not in this repository: the
   Settings UI writes it. Its default shortcuts were changed once from
   `Option` to `Left Option`, so that the right Option key of the keyboard's

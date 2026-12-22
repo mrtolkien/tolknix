@@ -8,22 +8,10 @@
       "label": "Obsidian"
     },
     {
-      "key": "e",
-      "type": "command",
-      "value": "open -a Finder",
-      "label": "Finder"
-    },
-    {
       "key": "w",
       "type": "command",
       "value": "open -a Orion",
       "label": "Orion"
-    },
-    {
-      "key": "t",
-      "type": "command",
-      "value": "open -a Todoist",
-      "label": "Todoist"
     },
     {
       "key": "b",
@@ -44,10 +32,22 @@
       "label": "Discord"
     },
     {
+      "key": "f",
+      "type": "command",
+      "value": "/bin/sh \"$HOME/.config/omniwm/scratchpad.sh\" 2 com.apple.finder",
+      "label": "Finder"
+    },
+    {
       "key": "m",
       "type": "command",
-      "value": "open -a 'YouTube Music'",
-      "label": "YouTube Music"
+      "value": "/bin/sh \"$HOME/.config/omniwm/scratchpad.sh\" 1 com.apple.Music",
+      "label": "Music"
+    },
+    {
+      "key": "t",
+      "type": "command",
+      "value": "/bin/sh \"$HOME/.config/omniwm/scratchpad.sh\" 3 com.todoist.mac.Todoist",
+      "label": "Todoist"
     }
   ]
 }

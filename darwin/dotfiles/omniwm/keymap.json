@@ -1,0 +1,331 @@
+{
+  "hands": [
+    {
+      "name": "Windows",
+      "hold": "Hold I for ⌥. Hold I and T for the ⌃ line.",
+      "rows": [
+        [
+          {
+            "k": "Q",
+            "icon": "xmark.square",
+            "group": "window",
+            "a": "Close window",
+            "b": "Quit app"
+          },
+          {
+            "k": "C",
+            "icon": "arrow.left.and.right.square",
+            "group": "size",
+            "a": "Wider",
+            "b": "Narrower"
+          },
+          {
+            "k": "O",
+            "icon": "arrow.up",
+            "group": "focus",
+            "a": "Focus up",
+            "b": "Move"
+          },
+          {
+            "k": "P",
+            "icon": "display.2",
+            "group": "focus",
+            "a": "Other display",
+            "b": "Move there"
+          },
+          {
+            "k": "W",
+            "icon": "chevron.backward.2",
+            "group": "focus",
+            "a": "Previous space",
+            "b": "Send"
+          }
+        ],
+        [
+          {
+            "k": "A",
+            "icon": "square.on.square.dashed",
+            "group": "focus",
+            "a": "Focus floating / tiled"
+          },
+          {
+            "k": "S",
+            "icon": "arrow.left",
+            "group": "focus",
+            "a": "Focus left",
+            "b": "Move",
+            "hold": "⌥"
+          },
+          {
+            "k": "E",
+            "icon": "arrow.down",
+            "group": "focus",
+            "a": "Focus down",
+            "b": "Move",
+            "hold": "⌃"
+          },
+          {
+            "k": "N",
+            "icon": "arrow.right",
+            "group": "focus",
+            "a": "Focus right",
+            "b": "Move"
+          },
+          {
+            "k": "F",
+            "icon": "chevron.forward.2",
+            "group": "focus",
+            "a": "Next space",
+            "b": "Send"
+          }
+        ],
+        [
+          {
+            "k": "Z",
+            "icon": "rectangle.split.2x1",
+            "group": "size",
+            "a": "Fit the others",
+            "b": "Fine resize"
+          },
+          {
+            "k": "X",
+            "icon": "macwindow.on.rectangle",
+            "group": "window",
+            "a": "Float / tile back",
+            "b": "Always float"
+          },
+          {
+            "k": "-",
+            "icon": "rectangle.stack",
+            "group": "window",
+            "a": "Tabs on / off"
+          },
+          {
+            "k": "V",
+            "icon": "rectangle.split.1x2",
+            "group": "window",
+            "a": "Next opens below",
+            "b": "Stack / split"
+          },
+          {
+            "k": "B",
+            "icon": "arrow.up.left.and.arrow.down.right",
+            "group": "size",
+            "a": "Full width",
+            "b": "Balance"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Things to summon",
+      "hold": "Hold S for ⌥. Hold S and E for the ⌃ line.",
+      "rows": [
+        [
+          {
+            "k": "J",
+            "icon": "keyboard",
+            "group": "help",
+            "a": "This keymap"
+          },
+          {
+            "k": "M",
+            "icon": "app:com.apple.Music",
+            "group": "pad",
+            "a": "Music"
+          },
+          {
+            "k": "D",
+            "icon": "app:com.apple.finder",
+            "group": "pad",
+            "a": "Finder"
+          },
+          {
+            "k": "¨"
+          },
+          {
+            "k": "Y"
+          }
+        ],
+        [
+          {
+            "k": "L",
+            "icon": "arrow.left.arrow.right.square",
+            "group": "focus",
+            "a": "Lend full, or return"
+          },
+          {
+            "k": "R",
+            "icon": "apple.terminal",
+            "group": "pad",
+            "a": "Quake terminal"
+          },
+          {
+            "k": "T",
+            "icon": "app:com.todoist.mac.Todoist",
+            "group": "pad",
+            "a": "Todoist",
+            "hold": "⌃"
+          },
+          {
+            "k": "I",
+            "hold": "⌥"
+          },
+          {
+            "k": "U"
+          }
+        ],
+        [
+          {
+            "k": "."
+          },
+          {
+            "k": "H",
+            "icon": "1.square",
+            "group": "pad",
+            "a": "Pad 1",
+            "b": "Send here"
+          },
+          {
+            "k": "G",
+            "icon": "2.square",
+            "group": "pad",
+            "a": "Pad 2",
+            "b": "Send here"
+          },
+          {
+            "k": ",",
+            "icon": "3.square",
+            "group": "pad",
+            "a": "Pad 3",
+            "b": "Send here"
+          },
+          {
+            "k": "K",
+            "icon": "filemenu.and.selection",
+            "group": "help",
+            "a": "App menu",
+            "b": "OmniWM settings"
+          }
+        ]
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "name": "With ⌥ too",
+      "items": [
+        {
+          "k": "0 to 9",
+          "icon": "number.square",
+          "a": "Workspace",
+          "group": "focus"
+        },
+        {
+          "k": "⌃ 0 to 9",
+          "icon": "arrow.right.square",
+          "a": "Send window there",
+          "group": "focus"
+        },
+        {
+          "k": "Return",
+          "icon": "apple.terminal",
+          "a": "New terminal",
+          "group": "window"
+        },
+        {
+          "k": "Tab",
+          "icon": "rectangle.3.group",
+          "a": "Switch window",
+          "group": "focus"
+        },
+        {
+          "k": "Space",
+          "icon": "mic",
+          "a": "Handy",
+          "group": "help"
+        }
+      ]
+    },
+    {
+      "name": "Leader Key",
+      "items": [
+        {
+          "k": "F",
+          "icon": "app:com.apple.finder",
+          "a": "Finder"
+        },
+        {
+          "k": "M",
+          "icon": "app:com.apple.Music",
+          "a": "Music"
+        },
+        {
+          "k": "T",
+          "icon": "app:com.todoist.mac.Todoist",
+          "a": "Todoist"
+        },
+        {
+          "k": "O",
+          "icon": "app:md.obsidian",
+          "a": "Obsidian"
+        },
+        {
+          "k": "W",
+          "icon": "app:com.kagi.kagimacOS",
+          "a": "Orion"
+        },
+        {
+          "k": "C",
+          "icon": "app:com.t3tools.t3code",
+          "a": "T3 Code"
+        },
+        {
+          "k": "B",
+          "icon": "app:com.automattic.beeper.desktop",
+          "a": "Beeper"
+        },
+        {
+          "k": "D",
+          "icon": "app:com.hnc.Discord",
+          "a": "Discord"
+        }
+      ]
+    },
+    {
+      "name": "Colours",
+      "items": [
+        {
+          "k": "Blue",
+          "icon": "circle.fill",
+          "a": "Focus and displays",
+          "group": "focus"
+        },
+        {
+          "k": "Yellow",
+          "icon": "circle.fill",
+          "a": "Sizes",
+          "group": "size"
+        },
+        {
+          "k": "Green",
+          "icon": "circle.fill",
+          "a": "Windows",
+          "group": "window"
+        },
+        {
+          "k": "Pink",
+          "icon": "circle.fill",
+          "a": "Scratchpads",
+          "group": "pad"
+        },
+        {
+          "k": "Purple",
+          "icon": "circle.fill",
+          "a": "Help and menus",
+          "group": "help"
+        }
+      ]
+    }
+  ]
+}

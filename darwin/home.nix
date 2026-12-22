@@ -1,5 +1,13 @@
-{ lib, username, ... }:
+{
+  lib,
+  pkgs,
+  username,
+  ...
+}:
 
+let
+  omniwm-companion = pkgs.callPackage ./omniwm-companion { };
+in
 {
   # macOS-specific home-manager configuration
   # Imports common config and adds macOS-specific overrides
@@ -14,6 +22,8 @@
     inherit username;
     homeDirectory = "/Users/${username}";
 
+    packages = [ omniwm-companion ];
+
     # Stops /usr/bin/login from printing "Last login: ..." in each new terminal.
     file.".hushlogin".text = "";
 
@@ -23,6 +33,27 @@
       run install -m 644 ${./dotfiles/omniwm/m5-ultra.png} \
         "$HOME/.config/omniwm/shell/widgets/system-usage/m5-ultra.png"
     '';
+
+    # settings.luau reads the size of the Quake terminal from this file, which
+    # quake-size.sh rewrites. OmniWM refuses its settings when it is missing.
+    activation.omniwmQuakeSize = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      if [ ! -e "$HOME/.config/omniwm/quake.luau" ]; then
+        run cp ${pkgs.writeText "quake.luau" "return { width = 53.44, height = 95.00 }\n"} \
+          "$HOME/.config/omniwm/quake.luau"
+        run chmod u+w "$HOME/.config/omniwm/quake.luau"
+      fi
+    '';
+  };
+
+  # The edge glow, the pointer and the keymap drawing around OmniWM (see main.m)
+  launchd.agents.omniwm-companion = {
+    enable = true;
+    config = {
+      ProgramArguments = [ (lib.getExe omniwm-companion) ];
+      RunAtLoad = true;
+      KeepAlive = true;
+      ProcessType = "Interactive";
+    };
   };
 
   xdg.configFile = {
@@ -37,6 +68,12 @@
     # OmniWM (a cask, see apps.nix): key bindings and window rules. Its
     # settings.luau, in the same folder, stays writable for the Settings UI.
     "omniwm/init.luau".source = ./dotfiles/omniwm/init.luau;
+    # The drawing that Option + J shows, and the scratchpads of single apps
+    "omniwm/keymap.json".source = ./dotfiles/omniwm/keymap.json;
+    # init.luau calls the companion by this path
+    "omniwm/companion".source = lib.getExe omniwm-companion;
+    "omniwm/scratchpad.sh".source = ./dotfiles/omniwm/scratchpad.sh;
+    "omniwm/quake-size.sh".source = ./dotfiles/omniwm/quake-size.sh;
     # Workspace bar widgets, linked file by file: shell/shell.luau, which
     # places them, and the rest of shell/ stay writable for the Settings UI.
     "omniwm/shell/widgets" = {

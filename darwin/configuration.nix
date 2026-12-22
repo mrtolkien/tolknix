@@ -115,8 +115,8 @@
               type = "standard";
             };
           };
-          # Control + Up belongs to OmniWM's Overview (init.luau): turn off
-          # Mission Control (32) and its slow-motion variant with Shift (34).
+          # OmniWM's workspaces replace Spaces: Control + Up does not open
+          # Mission Control (32), nor its slow-motion variant with Shift (34).
           # Key code 126 is Up Arrow.
           "32" = {
             enabled = false;
