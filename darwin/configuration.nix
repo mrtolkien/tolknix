@@ -1,5 +1,37 @@
 { pkgs, username, ... }:
 
+let
+  # The Finder's grid: large previews, close together. These values sit inside a
+  # dictionary with many others, which `system.defaults` would replace as a
+  # whole. The Finder reads them when it starts, so it restarts, but only when
+  # a value changed.
+  finderGrid = pkgs.writeShellScript "finder-grid" ''
+    plist=$(mktemp)
+    trap 'rm -f "$plist"' EXIT
+    /usr/bin/defaults export com.apple.finder "$plist" || exit 0
+    changed=
+    while read -r key type value; do
+      path=":StandardViewSettings:IconViewSettings:$key"
+      now=$(/usr/libexec/PlistBuddy -c "Print $path" "$plist" 2>/dev/null)
+      # PlistBuddy prints a real number as 176.000000
+      [ "''${now%.000000}" = "$value" ] && continue
+      /usr/libexec/PlistBuddy -c "Set $path $value" "$plist" 2>/dev/null ||
+        /usr/libexec/PlistBuddy -c "Add $path $type $value" "$plist"
+      changed=1
+    done <<'EOF'
+    iconSize real 176
+    gridSpacing real 20
+    textSize real 12
+    arrangeBy string name
+    showIconPreview bool true
+    EOF
+    if [ -n "$changed" ]; then
+      echo >&2 "restarting the Finder..."
+      /usr/bin/defaults import com.apple.finder "$plist"
+      /usr/bin/killall Finder || true
+    fi
+  '';
+in
 {
   # Nix is installed and updated by the Determinate installer, so nix-darwin
   # does not manage it: nix.* options such as nix.gc are unavailable. Collect
@@ -87,8 +119,11 @@
       finder = {
         AppleShowAllExtensions = true;
         FXEnableExtensionChangeWarning = false;
-        FXPreferredViewStyle = "Nlsv";
+        FXPreferredViewStyle = "clmv"; # Columns
         QuitMenuItem = true;
+        # Only applies where items are sorted by name, which the keys below set
+        # inside each group.
+        _FXSortFoldersFirst = true;
       };
 
       trackpad = {
@@ -184,6 +219,14 @@
           };
         };
         "com.raycast.macos".raycastGlobalHotkey = "Command-49";
+
+        # Finder windows group by date, and sort by name inside a group. "Date
+        # Modified", "Date Created" and "Date Last Opened" work too. A folder
+        # whose view was changed by hand keeps its own, in its .DS_Store.
+        "com.apple.finder" = {
+          FXPreferredGroupBy = "Date Added";
+          FXArrangeGroupViewBy = "Name";
+        };
       };
     };
 
@@ -207,6 +250,8 @@
         done
         launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- open -g -a BetterMouse || true
       fi
+
+      launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- ${finderGrid}
     '';
   };
 

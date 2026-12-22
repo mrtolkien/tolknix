@@ -7,6 +7,7 @@
 
 let
   omniwm-companion = pkgs.callPackage ./omniwm-companion { };
+  file-hand = lib.getExe (pkgs.callPackage ./file-hand { });
 in
 {
   # macOS-specific home-manager configuration
@@ -84,6 +85,46 @@ in
 
   # macOS-specific program overrides
   programs = {
+    yazi = {
+      # Yazi has no setting to hide some files only
+      # (https://github.com/sxyazi/yazi/issues/3835). The patch leaves .DS_Store
+      # out of every listing, so that select all does not take it either.
+      package = pkgs.yazi.override {
+        yazi-unwrapped = pkgs.yazi-unwrapped.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./patches/yazi-hide-ds-store.patch ];
+        });
+      };
+
+      keymap.mgr.prepend_keymap = [
+        {
+          on = "<C-n>";
+          run = "shell -- ${file-hand} drag %s";
+          desc = "Drag selected files to an app";
+        }
+        {
+          on = "<C-y>";
+          run = "shell -- ${file-hand} copy %s";
+          desc = "Copy selected files for macOS apps";
+        }
+        {
+          on = [
+            "g"
+            "i"
+          ];
+          run = "cd '~/Library/Mobile Documents/com~apple~CloudDocs'";
+          desc = "Go to iCloud Drive";
+        }
+        {
+          on = [
+            "g"
+            "o"
+          ];
+          run = ''shell -- f=%h; if [ -n "$f" ]; then open -R "$f"; else open .; fi'';
+          desc = "Show in the Finder";
+        }
+      ];
+    };
+
     fish = {
       shellAbbrs = {
         f = "open ."; # Open in Finder

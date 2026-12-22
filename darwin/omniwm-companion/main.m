@@ -4,7 +4,6 @@
 //     - an orange border around the Quake terminal while it has the focus, as
 //       OmniWM draws around its floating windows, but not around its terminal
 //     - the pointer disappears while typing and comes back when it moves
-//     - the pointer rests just below the top edge before the macOS menu bar shows
 //   omniwm-companion keymap          shows or hides the keymap drawing
 //   omniwm-companion quake           says that the terminal opens or closes
 //   omniwm-companion quit <pid>      quits an app as Command + Q does
@@ -312,8 +311,6 @@ static NSTimeInterval Now(void) { return NSProcessInfo.processInfo.systemUptime;
   BOOL _hidden;
   NSTimer *_timer;
   NSMutableArray *_monitors;
-  NSTimeInterval _restingSince, _lastPush;
-  BOOL _menuBarFree;
 }
 
 - (instancetype)init {
@@ -338,7 +335,8 @@ static NSTimeInterval Now(void) { return NSProcessInfo.processInfo.systemUptime;
   _monitors = [NSMutableArray array];
   [_monitors addObject:[NSEvent addGlobalMonitorForEventsMatchingMask:moves
                                                               handler:^(NSEvent *event) {
-                                                                [self moved:event];
+                                                                (void)event;
+                                                                [self moved];
                                                               }]];
   return self;
 }
@@ -359,36 +357,11 @@ static NSTimeInterval Now(void) { return NSProcessInfo.processInfo.systemUptime;
   if (!chord && !_hidden && CGDisplayHideCursor(CGMainDisplayID()) == kCGErrorSuccess) _hidden = YES;
 }
 
-- (void)moved:(NSEvent *)event {
+- (void)moved {
   if (_hidden) {
     CGDisplayShowCursor(CGMainDisplayID());
     _hidden = NO;
   }
-  if (event.type == NSEventTypeMouseMoved) [self holdBelowMenuBar];
-}
-
-- (void)holdBelowMenuBar {
-  NSPoint at = NSEvent.mouseLocation;
-  NSScreen *screen = nil;
-  for (NSScreen *candidate in NSScreen.screens) {
-    NSRect frame = NSInsetRect(candidate.frame, 0, -1);
-    if (NSPointInRect(at, frame)) screen = candidate;
-  }
-  if (!screen) return;
-  CGFloat depth = NSMaxY(screen.frame) - at.y;
-  if (depth > 60) _menuBarFree = NO;
-  if (depth > 1.5 || _menuBarFree) return;
-  NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
-  if (now - _lastPush > 0.25) _restingSince = now;
-  _lastPush = now;
-  if (now - _restingSince >= 0.3) {
-    _menuBarFree = YES;
-    return;
-  }
-  CGFloat top = NSMaxY(NSScreen.screens.firstObject.frame) - NSMaxY(screen.frame);
-  CGWarpMouseCursorPosition(CGPointMake(at.x, top + 3));
-  // Without this, macOS ignores the mouse for a quarter of a second.
-  CGAssociateMouseAndMouseCursorPosition(true);
 }
 
 @end

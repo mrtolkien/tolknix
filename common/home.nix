@@ -259,6 +259,7 @@ in
             "p"
           ];
           run = "cd ~/Pictures/";
+          desc = "Go to Pictures";
         }
         {
           on = [
@@ -266,6 +267,7 @@ in
             "f"
           ];
           run = "cd ~/Documents/";
+          desc = "Go to Documents";
         }
         {
           on = [
@@ -273,10 +275,21 @@ in
             "n"
           ];
           run = "cd ~/Development/";
+          desc = "Go to Development";
         }
         {
           on = "<C-n>";
           run = "shell -- dragon-drop -x -i -T %h";
+          for = "linux"; # darwin/home.nix has the macOS one
+        }
+        {
+          # Yazi's own key for this, g f, goes to Documents
+          on = [
+            "g"
+            "l"
+          ];
+          run = "follow";
+          desc = "Follow hovered symlink";
         }
         {
           on = [
@@ -284,6 +297,7 @@ in
             "r"
           ];
           run = ''shell -- ya emit cd "$(git rev-parse --show-toplevel)"'';
+          desc = "Go to the Git root";
         }
         {
           on = [

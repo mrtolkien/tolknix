@@ -1,0 +1,43 @@
+diff --git a/yazi-fs/src/entries.rs b/yazi-fs/src/entries.rs
+index cb01c04..1f8b4d5 100644
+--- a/yazi-fs/src/entries.rs
++++ b/yazi-fs/src/entries.rs
+@@ -21,6 +21,11 @@ pub struct Entries {
+ 	show_hidden: bool,
+ }
+ 
++// The Finder's view settings never enter a listing, even with hidden files shown.
++fn is_ds_store(file: &File) -> bool {
++	file.name().is_some_and(|n| n.encoded_bytes() == b".DS_Store")
++}
++
+ impl Deref for Entries {
+ 	type Target = Vec<File>;
+ 
+@@ -147,7 +152,7 @@ impl Entries {
+ 		&mut self,
+ 		mut files: HashMap<PathBufDyn, File>,
+ 	) -> (HashMap<PathBufDyn, File>, HashMap<PathBufDyn, File>) {
+-		files.retain(|k, f| !k.is_empty() && !f.key().is_empty());
++		files.retain(|k, f| !k.is_empty() && !f.key().is_empty() && !is_ds_store(f));
+ 		if files.is_empty() {
+ 			return Default::default();
+ 		}
+@@ -190,7 +195,7 @@ impl Entries {
+ 	}
+ 
+ 	pub fn update_upserting(&mut self, mut files: HashMap<PathBufDyn, File>) {
+-		files.retain(|k, f| !k.is_empty() && !f.key().is_empty());
++		files.retain(|k, f| !k.is_empty() && !f.key().is_empty() && !is_ds_store(f));
+ 		if files.is_empty() {
+ 			return;
+ 		}
+@@ -224,7 +229,7 @@ impl Entries {
+ 	}
+ 
+ 	fn split_files(&self, files: impl IntoIterator<Item = File>) -> (Vec<File>, Vec<File>) {
+-		let files = files.into_iter().filter(|f| !f.key().is_empty());
++		let files = files.into_iter().filter(|f| !f.key().is_empty() && !is_ds_store(f));
+ 		if let Some(filter) = &self.filter {
+ 			files.partition(|f| (f.is_hidden() && !self.show_hidden) || !filter.matches(f.urn()))
+ 		} else if self.show_hidden {

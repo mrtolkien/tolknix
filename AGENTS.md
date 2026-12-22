@@ -49,6 +49,8 @@ files must be `git add`ed first, or the flake does not see them.
 | `darwin/home.nix`          | macOS home-manager entry                            |
 | `darwin/packages.nix`      | macOS-only packages                                 |
 | `darwin/apps.nix`          | Homebrew casks: the graphical applications         |
+| `darwin/file-hand/`        | Drags and copies files from Yazi to macOS apps      |
+| `darwin/patches/`          | Patches for Nix packages                            |
 | `darwin/omniwm-companion/` | Small agent that completes OmniWM (see its main.m)  |
 | `linux/home.nix`           | Linux home-manager entry: identity, locale, Nix GC  |
 | `linux/desktop.nix`        | Hyprland, Noctalia, IME, MIME associations          |
@@ -121,7 +123,8 @@ hyprctl reload && hyprctl configerrors
   `omniwm-companion render <json> <png>`.
 - `darwin/omniwm-companion/` is a small agent in Objective-C, started by
   launchd: the border of the Quake terminal, the pointer that hides while typing,
-  the pause before the macOS menu bar, and the keymap drawing.
+  and the keymap drawing. It must never move the pointer: that made it stutter at
+  the menu bar.
   It must never become the active app, and it must need no macOS permission: a
   new build has a new signature, which would lose the permission.
 - `darwin/dotfiles/omniwm/scratchpad.sh` opens the scratchpad of one app. Both
@@ -152,6 +155,14 @@ hyprctl reload && hyprctl configerrors
 - The macOS target can be evaluated on Linux:
   `nix eval .#darwinConfigurations.studio.system.drvPath`.
 - The macOS target cannot be built on Linux.
+- Yazi is patched so that `.DS_Store` never appears, hidden files shown or not.
+  When an upgrade of Yazi makes the patch fail, look first for a setting that
+  replaces it: https://github.com/sxyazi/yazi/issues/3835.
+- `darwin/file-hand/` drags files out of Yazi, because Ghostty 1.4 only supports
+  drops into the terminal. Remove its `drag` command when Ghostty supports the
+  whole protocol: https://github.com/ghostty-org/ghostty/issues/12852.
+- The Finder's view defaults apply to folders with no view of their own. A folder
+  that was changed by hand keeps its settings in a `.DS_Store`.
 - Without `xdg.enable`, lazygit reads its config from
   `~/Library/Application Support/`; `common/home.nix` picks the path per
   platform.
