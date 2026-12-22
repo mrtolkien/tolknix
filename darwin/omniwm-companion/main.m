@@ -479,7 +479,7 @@ static void Pill(NSString *text, NSPoint right, NSColor *color) {
 
   CGFloat low = 0;
   if (second.length) {
-    low = Text([@"⌃ " stringByAppendingString:second], inner, 12, NSFontWeightMedium, Hex(0x8FB8FF),
+    low = Text([@"⌘ " stringByAppendingString:second], inner, 12, NSFontWeightMedium, Hex(0x8FB8FF),
                NSTextAlignmentCenter, YES);
   }
   NSRect upper = inner;

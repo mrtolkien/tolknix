@@ -111,14 +111,15 @@ hyprctl reload && hyprctl configerrors
   `darwin/apps.nix`; nix-homebrew installs Homebrew itself. Command-line tools
   stay in Nix.
 - OmniWM is the window manager, with its own workspace bar and borders. It
-  is a cask. `darwin/dotfiles/omniwm/init.luau` holds its bindings, with the
-  left Option key in place of Hyprland's Super, and Control + left Option in
-  place of Control + Super.
+  is a cask. `darwin/dotfiles/omniwm/init.luau` holds its bindings, with
+  Control + Option in place of Hyprland's Super, and Control + Option + Command
+  in place of Control + Super. The window key of the keyboard (hold E or T, in
+  the dokodemo-tolki repository) holds Control + Option.
 - The two keymaps differ. On macOS, the left hand holds the window keys and the
   right hand the things to summon (scratchpads, the Quake terminal, menus).
   Focus and moves stop at the edge of a display: P goes to the other one, and L
   lends a window to an empty workspace there. Do not port these changes to Hyprland unless asked.
-- `darwin/dotfiles/omniwm/keymap.json` is the drawing that Option + J shows.
+- `darwin/dotfiles/omniwm/keymap.json` is the drawing that Control + Option + J shows.
   Change it together with `init.luau`, and look at the result with
   `omniwm-companion render <json> <png>`.
 - `darwin/omniwm-companion/` is a small agent in Objective-C, started by
@@ -130,14 +131,15 @@ hyprctl reload && hyprctl configerrors
 - `darwin/dotfiles/omniwm/scratchpad.sh` opens the scratchpad of one app. Both
   `init.luau` and the Leader Key call it.
 - Resizing or opening a window must not change the others: keep
-  `niri.shrinkToFit` off. Option + Z fits them on demand.
+  `niri.shrinkToFit` off. Control + Option + Z fits them on demand.
 - The Quake terminal is the same square on both displays, although OmniWM has
   one pair of percentages. `settings.luau` reads them from `quake.luau` beside
   it, which `quake-size.sh` rewrites when the terminal opens on another display.
 - OmniWM's `~/.config/omniwm/settings.luau` is not in this repository: the
-  Settings UI writes it. Its default shortcuts were changed once from
-  `Option` to `Left Option`, so that the right Option key of the keyboard's
-  accent layer still types accents. Keep new shortcuts on `Left Option`.
+  Settings UI writes it. Its shortcuts use the same modifiers as `init.luau`.
+  Do not bind Option alone with a letter: the right Option key of the keyboard's
+  accent layer types accents. Do not name a side (`Left Option`) either: macOS
+  hides those chords from OmniWM while an app has Secure Input on.
 - Custom workspace bar widgets live in `darwin/dotfiles/omniwm/shell/widgets/`
   and are linked file by file. `~/.config/omniwm/shell/shell.luau`, which
   places them in the bar's lanes, is written by the Settings UI and is not in

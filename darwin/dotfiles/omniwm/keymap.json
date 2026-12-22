@@ -2,7 +2,7 @@
   "hands": [
     {
       "name": "Windows",
-      "hold": "Hold I for ⌥. Hold I and T for the ⌃ line.",
+      "hold": "Hold T for ⌃⌥. Hold T and R for the ⌘ line.",
       "rows": [
         [
           {
@@ -53,8 +53,7 @@
             "icon": "arrow.left",
             "group": "focus",
             "a": "Focus left",
-            "b": "Move",
-            "hold": "⌥"
+            "b": "Move"
           },
           {
             "k": "E",
@@ -62,14 +61,15 @@
             "group": "focus",
             "a": "Focus down",
             "b": "Move",
-            "hold": "⌃"
+            "hold": "⌃⌥"
           },
           {
             "k": "N",
             "icon": "arrow.right",
             "group": "focus",
             "a": "Focus right",
-            "b": "Move"
+            "b": "Move",
+            "hold": "⌘"
           },
           {
             "k": "F",
@@ -119,7 +119,7 @@
     },
     {
       "name": "Things to summon",
-      "hold": "Hold S for ⌥. Hold S and E for the ⌃ line.",
+      "hold": "Hold E for ⌃⌥. Hold E and N for the ⌘ line.",
       "rows": [
         [
           {
@@ -158,21 +158,21 @@
             "k": "R",
             "icon": "apple.terminal",
             "group": "pad",
-            "a": "Quake terminal"
+            "a": "Quake terminal",
+            "hold": "⌘"
           },
           {
             "k": "T",
             "icon": "app:com.todoist.mac.Todoist",
             "group": "pad",
             "a": "Todoist",
-            "hold": "⌃"
+            "hold": "⌃⌥"
           },
           {
             "k": "I",
             "icon": "app:org.mozilla.firefox",
             "group": "pad",
-            "a": "Browser",
-            "hold": "⌥"
+            "a": "Browser"
           },
           {
             "k": "U"
@@ -216,7 +216,7 @@
   ],
   "lines": [
     {
-      "name": "With ⌥ too",
+      "name": "With ⌃⌥ too",
       "items": [
         {
           "k": "0 to 9",
@@ -225,7 +225,7 @@
           "group": "focus"
         },
         {
-          "k": "⌃ 0 to 9",
+          "k": "⌘ 0 to 9",
           "icon": "arrow.right.square",
           "a": "Send window there",
           "group": "focus"

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Shows or hides the scratchpad of one app: scratchpad.sh <slot> <bundle ID>.
-# init.luau (Option + M, D, T) and the Leader Key both call it.
+# init.luau (main + M, D, T) and the Leader Key both call it.
 #
 # A window of the app that was taken out of the scratchpad goes back in first.
 # Without any window, the app opens one, and the rule in init.luau adds it to the

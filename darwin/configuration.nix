@@ -175,6 +175,42 @@ in
               type = "standard";
             };
           };
+          # OmniWM uses Control + Option + Command for its second actions: these
+          # chords with 8, period and comma do not invert the colours (21), nor
+          # raise (25) or lower (26) the contrast.
+          "21" = {
+            enabled = false;
+            value = {
+              parameters = [
+                56
+                28
+                1835008
+              ];
+              type = "standard";
+            };
+          };
+          "25" = {
+            enabled = false;
+            value = {
+              parameters = [
+                46
+                47
+                1835008
+              ];
+              type = "standard";
+            };
+          };
+          "26" = {
+            enabled = false;
+            value = {
+              parameters = [
+                44
+                43
+                1835008
+              ];
+              type = "standard";
+            };
+          };
           # Print Screen on a PC keyboard sends F13 (key code 105) to macOS.
           # It starts "Copy picture of selected area to clipboard" (31): drag
           # a zone, or press Space and click a window. 8388608 marks a

@@ -69,7 +69,7 @@ in
     # OmniWM (a cask, see apps.nix): key bindings and window rules. Its
     # settings.luau, in the same folder, stays writable for the Settings UI.
     "omniwm/init.luau".source = ./dotfiles/omniwm/init.luau;
-    # The drawing that Option + J shows, and the scratchpads of single apps
+    # The drawing that Control + Option + J shows, and the scratchpads of single apps
     "omniwm/keymap.json".source = ./dotfiles/omniwm/keymap.json;
     # init.luau calls the companion by this path
     "omniwm/companion".source = lib.getExe omniwm-companion;

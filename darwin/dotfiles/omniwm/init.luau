@@ -3,19 +3,23 @@
 -- the Settings UI.
 --
 -- Modifiers. Hyprland uses Super alone, but on macOS that key is Command, and
--- every Command + letter belongs to the applications. The left Option key is
--- free: the home-row Alt keys of the keyboard send left Option, and its accent
--- layer sends right Option, which these bindings leave alone.
---   main = Left Option             (SUPER in Hyprland)
---   move = Control + Left Option   (CONTROL + SUPER in Hyprland)
+-- every Command + letter belongs to the applications. The window key of the
+-- keyboard (hold E or T) holds Control + Option, and the index finger adds
+-- Command.
+--   main = Control + Option             (SUPER in Hyprland)
+--   move = Control + Option + Command   (CONTROL + SUPER in Hyprland)
+-- Do not name a side, as in "Left Option": macOS hides those chords from OmniWM
+-- while an app has Secure Input on. Do not use Option + Shift + Command either:
+-- with Q, it logs out at once when OmniWM is not running. All four modifiers
+-- together start the diagnostics of macOS on some keys.
 --
 -- The left hand holds the window keys, the right hand the things to summon.
 -- keymap.json beside this file is the drawing that main + J shows: change the
 -- two together.
 
 local wm = omniwm
-local main = "Left Option+"
-local move = "Control+Left Option+"
+local main = "Control+Option+"
+local move = "Control+Option+Command+"
 local omniwmctl = "/opt/homebrew/bin/omniwmctl"
 -- darwin/omniwm-companion: the terminal border, the pointer and the keymap drawing.
 local companion = "/Users/tolki/.config/omniwm/companion"
@@ -195,7 +199,7 @@ wm.keymap.set(main .. "L", function(ctx: ConfigContext)
 		return
 	end
 	if row.scratchpadSlot then
-		wm.notify("Take this window out of its scratchpad first, with Option + X")
+		wm.notify("Take this window out of its scratchpad first, with ⌃⌥X")
 		return
 	end
 	local loan = loans[row.id]

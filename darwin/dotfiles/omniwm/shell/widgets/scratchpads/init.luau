@@ -1,7 +1,7 @@
 -- The scratchpads that hold windows: one quiet group of window icons. The
 -- windows of a scratchpad share an outline when there are several of them. The
 -- scratchpad on screen gets the accent outline and shows the letter that opens it
--- with Option; the letters are scratchpads.labels in settings.luau. A click shows
+-- with the window key; the letters are scratchpads.labels in settings.luau. A click shows
 -- or hides the scratchpad. It replaces OmniWM's own widget of this name.
 
 local look = require("../lib/look")
@@ -50,7 +50,7 @@ local function member(ctx: Context, scratchpad: BarScratchpad, height: number)
 		})
 	end
 	node[#node + 1] = ui.box({ w = 2, h = 1 })
-	node.help = "Option + " .. scratchpad.name .. " — " .. table.concat(names, ", ")
+	node.help = "⌃⌥" .. scratchpad.name .. " — " .. table.concat(names, ", ")
 	return ui.row(node)
 end
 
