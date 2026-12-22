@@ -1,7 +1,6 @@
 // The companion of OmniWM: what OmniWM itself cannot do on this machine.
 //
 //   omniwm-companion                 the agent, started by launchd:
-//     - a pink edge on each side of a display where windows are hidden
 //     - an orange border around the Quake terminal while it has the focus, as
 //       OmniWM draws around its floating windows, but not around its terminal
 //     - the pointer disappears while typing and comes back when it moves
@@ -53,30 +52,21 @@ static NSPanel *MakePanel(NSRect frame, NSInteger level) {
   return panel;
 }
 
-#pragma mark - Edge glow
+#pragma mark - OmniWM's focus events
 
-static NSRect Frame(NSDictionary *f) {
-  return NSMakeRect([f[@"x"] doubleValue], [f[@"y"] doubleValue], [f[@"width"] doubleValue],
-                    [f[@"height"] doubleValue]);
-}
-
-// One fixed panel per display edge, below every window: it shows in the gap
-// around the tiles and never has to follow a window.
-@interface EdgeGlow : NSObject
-- (void)stop;
+// Calls onFocus each time OmniWM moves the focus to another window.
+@interface FocusEvents : NSObject
 @property(copy) void (^onFocus)(void);
+- (void)stop;
 @end
 
-@implementation EdgeGlow {
-  NSMutableDictionary<NSString *, NSPanel *> *_panels; // "<display>/before|after"
-  NSArray *_displays, *_workspaces;
+@implementation FocusEvents {
   NSTask *_stream;
   NSMutableData *_buffer;
 }
 
 - (instancetype)init {
   self = [super init];
-  _panels = [NSMutableDictionary dictionary];
   [self start];
   return self;
 }
@@ -86,74 +76,23 @@ static NSRect Frame(NSDictionary *f) {
   [_stream terminate];
 }
 
-// Without OmniWM there is nothing true to show, so everything hides.
+// The stream ends when OmniWM quits: wait for it to come back.
 - (void)retry {
-  for (NSPanel *panel in _panels.allValues) [panel orderOut:nil];
-  [_panels removeAllObjects];
-  _displays = nil;
   _stream = nil;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
     [self start];
   });
 }
 
-- (void)placeOn:(NSArray *)displays {
-  const CGFloat depth = 14;
-  if (![displays isKindOfClass:NSArray.class]) return;
-  // The event also comes with every workspace switch.
-  NSMutableArray *shape = [NSMutableArray array];
-  for (NSDictionary *display in displays) {
-    [shape addObject:[display dictionaryWithValuesForKeys:@[ @"id", @"frame", @"orientation", @"barFrames" ]]];
-  }
-  if ([shape isEqual:_displays]) return;
-  _displays = shape;
-  for (NSPanel *panel in _panels.allValues) [panel orderOut:nil];
-  [_panels removeAllObjects];
-  for (NSDictionary *display in displays) {
-    NSRect area = Frame(display[@"frame"]);
-    // The workspace bar covers the top edge.
-    for (NSDictionary *bar in display[@"barFrames"]) {
-      NSRect frame = Frame(bar);
-      if (NSMaxY(frame) >= NSMaxY(area) - 1) area.size.height = NSMinY(frame) - NSMinY(area);
-    }
-    BOOL vertical = [display[@"orientation"] isEqual:@"vertical"];
-    for (NSString *side in @[ @"before", @"after" ]) {
-      BOOL after = [side isEqual:@"after"];
-      // A vertical strip starts at the bottom of the display.
-      NSRect frame = vertical ? NSMakeRect(area.origin.x, after ? NSMaxY(area) - depth : area.origin.y,
-                                           area.size.width, depth)
-                              : NSMakeRect(after ? NSMaxX(area) - depth : area.origin.x, area.origin.y, depth,
-                                           area.size.height);
-      NSPanel *panel = MakePanel(frame, NSNormalWindowLevel - 1);
-      panel.alphaValue = 0;
-      NSView *view = panel.contentView;
-      view.wantsLayer = YES;
-      CAGradientLayer *glow = [CAGradientLayer layer];
-      glow.frame = view.bounds;
-      NSColor *pink = Hex(0xFF4DA6);
-      glow.colors = @[ (id)pink.CGColor, (id)pink.CGColor, (id)[pink colorWithAlphaComponent:0].CGColor ];
-      glow.locations = @[ @0, @0.35, @1 ];
-      CGPoint low = CGPointMake(vertical ? 0.5 : 0, vertical ? 0 : 0.5);
-      CGPoint high = CGPointMake(vertical ? 0.5 : 1, vertical ? 1 : 0.5);
-      glow.startPoint = after ? high : low;
-      glow.endPoint = after ? low : high;
-      [view.layer addSublayer:glow];
-      [panel orderFrontRegardless];
-      _panels[[NSString stringWithFormat:@"%@/%@", display[@"id"], side]] = panel;
-    }
-  }
-  [self show:_workspaces];
-}
-
 - (void)start {
   _buffer = [NSMutableData data];
   NSTask *task = [NSTask new];
   task.executableURL = [NSURL fileURLWithPath:kCtl];
-  task.arguments = @[ @"subscribe", @"display-changed,layout-changed,focus", @"--format", @"ndjson" ];
+  task.arguments = @[ @"subscribe", @"focus", @"--no-send-initial", @"--format", @"ndjson" ];
   NSPipe *out = [NSPipe pipe];
   task.standardOutput = out;
   task.standardError = NSFileHandle.fileHandleWithNullDevice;
-  __weak EdgeGlow *weak = self;
+  __weak FocusEvents *weak = self;
   out.fileHandleForReading.readabilityHandler = ^(NSFileHandle *handle) {
     NSData *data = handle.availableData;
     if (!data.length) {
@@ -187,35 +126,10 @@ static NSRect Frame(NSDictionary *f) {
     NSData *line = [_buffer subdataWithRange:NSMakeRange(0, end.location)];
     [_buffer replaceBytesInRange:NSMakeRange(0, NSMaxRange(end)) withBytes:NULL length:0];
     id event = line.length ? [NSJSONSerialization JSONObjectWithData:line options:0 error:nil] : nil;
-    if (![event isKindOfClass:NSDictionary.class]) continue;
-    if ([event[@"channel"] isEqual:@"display-changed"]) {
-      [self placeOn:[event valueForKeyPath:@"result.payload.displays"]];
-    } else if ([event[@"channel"] isEqual:@"layout-changed"]) {
-      [self show:[event valueForKeyPath:@"result.payload.workspaces"]];
-    } else if ([event[@"channel"] isEqual:@"focus"] && self.onFocus) {
+    if ([event isKindOfClass:NSDictionary.class] && [event[@"channel"] isEqual:@"focus"] && self.onFocus) {
       self.onFocus();
     }
   }
-}
-
-- (void)show:(NSArray *)workspaces {
-  if (![workspaces isKindOfClass:NSArray.class]) return;
-  _workspaces = workspaces;
-  NSMutableSet<NSString *> *lit = [NSMutableSet set];
-  for (NSDictionary *workspace in workspaces) {
-    if (![workspace[@"isVisible"] boolValue]) continue;
-    NSString *display = [workspace valueForKeyPath:@"display.id"];
-    for (NSDictionary *column in workspace[@"columns"]) {
-      [lit addObject:[NSString stringWithFormat:@"%@/%@", display, column[@"viewport"]]];
-    }
-  }
-  [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
-    context.duration = 0.12;
-    [self->_panels enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSPanel *panel, BOOL *stop) {
-      (void)stop;
-      panel.animator.alphaValue = [lit containsObject:key] ? 1 : 0;
-    }];
-  }];
 }
 
 @end
@@ -791,9 +705,9 @@ int main(int argc, char **argv) {
       fprintf(stderr, "usage: omniwm-companion [keymap | quake | quit <pid> | render <json> <png> | render-border <png>]\n");
       return 64;
     }
-    EdgeGlow *glow = [EdgeGlow new];
+    FocusEvents *focus = [FocusEvents new];
     QuakeBorder *border = [QuakeBorder new];
-    glow.onFocus = ^{
+    focus.onFocus = ^{
       [border focusMoved];
     };
     Keymap *keymap = [Keymap new];
@@ -806,7 +720,7 @@ int main(int argc, char **argv) {
     dispatch_source_t term =
         dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGTERM, 0, dispatch_get_main_queue());
     dispatch_source_set_event_handler(term, ^{
-      [glow stop];
+      [focus stop];
       exit(0);
     });
     dispatch_resume(term);

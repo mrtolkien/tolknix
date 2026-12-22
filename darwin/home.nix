@@ -45,7 +45,7 @@ in
     '';
   };
 
-  # The edge glow, the pointer and the keymap drawing around OmniWM (see main.m)
+  # The terminal border, the pointer and the keymap drawing around OmniWM (see main.m)
   launchd.agents.omniwm-companion = {
     enable = true;
     config = {

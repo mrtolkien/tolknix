@@ -120,8 +120,8 @@ hyprctl reload && hyprctl configerrors
   Change it together with `init.luau`, and look at the result with
   `omniwm-companion render <json> <png>`.
 - `darwin/omniwm-companion/` is a small agent in Objective-C, started by
-  launchd: the edge glow where windows are hidden, the pointer that hides
-  while typing, the pause before the macOS menu bar, and the keymap drawing.
+  launchd: the border of the Quake terminal, the pointer that hides while typing,
+  the pause before the macOS menu bar, and the keymap drawing.
   It must never become the active app, and it must need no macOS permission: a
   new build has a new signature, which would lose the permission.
 - `darwin/dotfiles/omniwm/scratchpad.sh` opens the scratchpad of one app. Both

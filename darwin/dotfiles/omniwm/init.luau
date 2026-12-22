@@ -17,7 +17,7 @@ local wm = omniwm
 local main = "Left Option+"
 local move = "Control+Left Option+"
 local omniwmctl = "/opt/homebrew/bin/omniwmctl"
--- darwin/omniwm-companion: the edge glow, the pointer and the keymap drawing.
+-- darwin/omniwm-companion: the terminal border, the pointer and the keymap drawing.
 local companion = "/Users/tolki/.config/omniwm/companion"
 
 -- Global chords of other applications are set in those applications, not here:
@@ -472,10 +472,104 @@ local function centreOverLast(event: ConfigWindowEdge, row: ConfigWindowRow)
 	wm.dispatch("window", "set-floating-frame", row.id, centred)
 end
 
+-- The side of the square that the Quake terminal and the pads share: 95 % of the
+-- shorter side of the display, the same length on both of them.
+local function quakeSide(frame: ConfigRect): number
+	return 0.95 * math.min(frame.width, frame.height)
+end
+
+local function squareOn(ctx: ConfigLookups, monitorId: string?): ConfigFloatingFrame?
+	for _, monitor in ctx.monitors or {} do
+		local frame = monitor.visibleFrame
+		if monitor.id == monitorId and frame then
+			local side = quakeSide(frame)
+			return {
+				x = frame.x + (frame.width - side) / 2,
+				y = frame.y + (frame.height - side) / 2,
+				width = side,
+				height = side,
+			}
+		end
+	end
+	return nil
+end
+
+-- The browser scratchpad is a Firefox window of its own. main + I opens it, and
+-- the next new Firefox window goes into the slot, so no rule is needed and the
+-- other windows of Firefox stay where they are.
+local browserSlot = 7
+local browserAsked = 0
+
+local function takeBrowser(event: ConfigWindowEdge, row: ConfigWindowRow): boolean
+	if row.bundleId ~= "org.mozilla.firefox" or os.time() - browserAsked > 8 then
+		return false
+	end
+	browserAsked = 0
+	wm.dispatch("window", "assign-to-scratchpad", row.id, browserSlot)
+	local square = squareOn(event, row.monitor)
+	if square then
+		wm.dispatch("window", "set-floating-frame", row.id, square)
+	end
+	wm.dispatch(wm.cmd.scratchpad("toggle", browserSlot))
+	return true
+end
+
+-- The scratchpads of single apps open in the middle of the display. The Finder
+-- gets the square of the Quake terminal: its Get Info windows, which are narrow,
+-- and its further windows keep their size. Music and Todoist only become smaller
+-- when they come from a full-height tile. This happens once per window and
+-- display, so a window that is moved by hand stays there.
+local centred: { [string]: boolean } = {}
+local function centrePad(event: ConfigLookups, id: string?): boolean
+	local row = windowRow(event.windows, id)
+	local frame = row and row.frame
+	local slot = row and row.scratchpadSlot
+	if not row or not frame or not slot or slot > 3 then
+		return false
+	end
+	if slot == 2 then
+		if frame.width < 450 then
+			return false
+		end
+		for _, other in event.windows or {} do
+			if other.scratchpadSlot == 2 and other.id ~= row.id then
+				return false
+			end
+		end
+	end
+	local key = row.id .. " " .. (row.monitor or "")
+	for _, monitor in event.monitors or {} do
+		local area = monitor.visibleFrame
+		if monitor.id == row.monitor and area and not centred[key] then
+			centred[key] = true
+			local wide = monitor.orientation ~= "vertical"
+			local width = math.min(frame.width, area.width * (if wide then 0.6 else 0.9))
+			local height = math.min(frame.height, area.height * (if wide then 0.8 else 0.5))
+			if slot == 2 then
+				width, height = quakeSide(area), quakeSide(area)
+			end
+			local middle: ConfigFloatingFrame = {
+				x = area.x + (area.width - width) / 2,
+				y = area.y + (area.height - height) / 2,
+				width = width,
+				height = height,
+			}
+			wm.dispatch("window", "set-floating-frame", row.id, middle)
+			return true
+		end
+	end
+	return false
+end
+
 wm.on("window.open", function(event: ConfigWindowEdge)
 	local row = windowRow(event.windows, event.id)
+	if row and takeBrowser(event, row) then
+		return
+	end
 	if row and row.floating then
-		centreOverLast(event, row)
+		if not centrePad(event, event.id) then
+			centreOverLast(event, row)
+		end
 		return
 	end
 	if os.time() - loaded < 10 then
@@ -504,35 +598,6 @@ local function markTabs(event: ConfigLookups)
 	wm.dispatch("shell", "set", "tabbed", value)
 end
 
--- Music and Todoist show in the middle of the display, no larger than most of
--- it: they often come from a full-height tile. Once per window and display, so a
--- window that is moved by hand stays there.
-local centred: { [string]: boolean } = {}
-local function centrePad(event: ConfigWindowEvent)
-	local row = windowRow(event.windows, event.id)
-	local frame = row and row.frame
-	if not row or not frame or (row.scratchpadSlot ~= 1 and row.scratchpadSlot ~= 3) then
-		return
-	end
-	local key = row.id .. " " .. (row.monitor or "")
-	for _, monitor in event.monitors or {} do
-		local area = monitor.workingFrame
-		if monitor.id == row.monitor and area and not centred[key] then
-			centred[key] = true
-			local wide = monitor.orientation ~= "vertical"
-			local width = math.min(frame.width, area.width * (if wide then 0.6 else 0.9))
-			local height = math.min(frame.height, area.height * (if wide then 0.8 else 0.5))
-			local middle: ConfigFloatingFrame = {
-				x = area.x + (area.width - width) / 2,
-				y = area.y + (area.height - height) / 2,
-				width = width,
-				height = height,
-			}
-			wm.dispatch("window", "set-floating-frame", row.id, middle)
-		end
-	end
-end
-
 local layoutReads: { reads: { ConfigRead } } = { reads = { "windows", "workspaces", "monitors", "columns", "details" } }
 wm.on("layout.changed", function(event: ConfigLookups)
 	settle(event)
@@ -541,12 +606,12 @@ end, layoutReads)
 wm.on("window.active", function(event: ConfigWindowEvent)
 	settle(event)
 	markTabs(event)
-	centrePad(event)
+	centrePad(event, event.id)
 end, { reads = { "windows", "workspaces", "monitors", "columns", "frames", "details" } })
 
 -- SCRATCHPADS
 -- Slots 1 to 3 belong to one app each, whose windows join by rule; 4 to 6 take
--- any window. scratchpads.labels in settings.luau holds the letters shown in the bar. The
+-- any window; 7 holds one Firefox window. scratchpads.labels in settings.luau holds the letters shown in the bar. The
 -- Leader Key opens the first three too, through scratchpad.sh.
 local appPads: { { key: string, slot: number, bundle: string } } = {
 	{ key = "M", slot = 1, bundle = "com.apple.Music" },
@@ -559,12 +624,6 @@ for _, pad in appPads do
 		main .. pad.key,
 		wm.act.launch({ "/bin/sh", "/Users/tolki/.config/omniwm/scratchpad.sh", tostring(pad.slot), pad.bundle })
 	)
-end
-
--- The side of the square that the Quake terminal and the pads share: 95 % of the
--- shorter side of the display, the same length on both of them.
-local function quakeSide(frame: ConfigRect): number
-	return 0.95 * math.min(frame.width, frame.height)
 end
 
 for key, slot in { H = 4, G = 5, Comma = 6 } :: { [string]: number } do
@@ -591,24 +650,36 @@ for key, slot in { H = 4, G = 5, Comma = 6 } :: { [string]: number } do
 				return
 			end
 		end
-		for _, monitor in ctx.monitors or {} do
-			local frame = monitor.visibleFrame
-			if monitor.id == row.monitor and frame then
-				local side = quakeSide(frame)
-				local square: ConfigFloatingFrame = {
-					x = frame.x + (frame.width - side) / 2,
-					y = frame.y + (frame.height - side) / 2,
-					width = side,
-					height = side,
-				}
-				wm.dispatch("window", "set-floating-frame", row.id, square)
-			end
+		local square = squareOn(ctx, row.monitor)
+		if square then
+			wm.dispatch("window", "set-floating-frame", row.id, square)
 		end
 	end, {
 		reads = { "workspaceWindows", "windows", "monitors", "frames", "details" },
 		label = "Send to pad " .. (slot - 3),
 	})
 end
+
+wm.keymap.set(main .. "I", function(ctx: ConfigContext)
+	for _, row in ctx.windows or {} do
+		if row.scratchpadSlot == browserSlot then
+			wm.dispatch(wm.cmd.scratchpad("toggle", browserSlot))
+			return
+		end
+	end
+	browserAsked = os.time()
+	-- A running Firefox opens the window itself when its program is called again.
+	wm.launch({
+		"/bin/sh",
+		"-c",
+		[[
+if /usr/bin/pgrep -xq firefox; then
+	exec /Applications/Firefox.app/Contents/MacOS/firefox --new-window about:home
+fi
+exec /usr/bin/open -b org.mozilla.firefox
+]],
+	})
+end, { reads = { "windows", "details" }, label = "Browser scratchpad" })
 
 -- The Quake terminal is the same square on both displays, and shows at once. OmniWM has one pair of percentages for all displays,
 -- so quake-size.sh changes the pair ahead of time, when the focus has been on

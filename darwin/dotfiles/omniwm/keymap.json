@@ -169,6 +169,9 @@
           },
           {
             "k": "I",
+            "icon": "app:org.mozilla.firefox",
+            "group": "pad",
+            "a": "Browser",
             "hold": "⌥"
           },
           {
