@@ -144,7 +144,10 @@
             "k": "¨"
           },
           {
-            "k": "Y"
+            "k": "Y",
+            "icon": "rectangle.grid.2x2",
+            "group": "help",
+            "a": "All windows"
           }
         ],
         [
@@ -175,12 +178,18 @@
             "a": "Browser"
           },
           {
-            "k": "U"
+            "k": "U",
+            "icon": "cursorarrow.rays",
+            "group": "help",
+            "a": "Pointer here"
           }
         ],
         [
           {
-            "k": "."
+            "k": ".",
+            "icon": "scope",
+            "group": "help",
+            "a": "Zen mode"
           },
           {
             "k": "H",

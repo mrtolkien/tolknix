@@ -10,7 +10,10 @@
 
 local look = require("../lib/look")
 
+-- OmniWM takes "/0.18" after a theme colour only: a hex colour holds its opacity
+-- in two more digits.
 local TABS = "#cba6f7"
+local TABS_FILL = "#cba6f72e"
 
 local function trimmed(text: string, limit: number): string
 	local length = utf8.len(text)
@@ -90,7 +93,7 @@ function render(ctx: Context)
 					radius = look.radius(6 * scale),
 					border = if tabbed[item.column :: number] then TABS else "foreground/0.35",
 					borderWidth = if tabbed[item.column :: number] then 1.5 else 1,
-					fill = if tabbed[item.column :: number] then TABS .. "/0.18" else nil,
+					fill = if tabbed[item.column :: number] then TABS_FILL else nil,
 				}
 			end
 		end

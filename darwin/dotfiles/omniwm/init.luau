@@ -736,6 +736,31 @@ wm.keymap.set(main .. "J", wm.act.launch({ companion, "keymap" }))
 -- The menus of the focused app, at the pointer.
 wm.keymap.set(main .. "K", wm.cmd.openMenuAnywhere())
 wm.keymap.set(move .. "K", wm.cmd.openSettings())
+-- The pointer comes to the middle of the focused window, or of the display when
+-- no window has the focus. The companion knows when the Quake terminal has it.
+wm.keymap.set(main .. "U", function(ctx: ConfigContext)
+	local row = windowRow(ctx.windows, ctx.windowId)
+	for _, monitor in ctx.monitors or {} do
+		local area = monitor.visibleFrame
+		local here = if row then monitor.id == row.monitor else monitor.current
+		if here and area then
+			local left, right = area.x, area.x + area.width
+			local bottom, top = area.y, area.y + area.height
+			-- A wide column can go past the edge: only the part on the display counts.
+			local frame = row and row.frame
+			if frame and frame.x < right and frame.x + frame.width > left then
+				left, right = math.max(left, frame.x), math.min(right, frame.x + frame.width)
+				bottom, top = math.max(bottom, frame.y), math.min(top, frame.y + frame.height)
+			end
+			wm.launch({ companion, "point", tostring((left + right) / 2), tostring((bottom + top) / 2) })
+			return
+		end
+	end
+end, { reads = { "windows", "monitors", "frames", "details" }, label = "Pointer to the focused window" })
+-- All the windows at once. A button of the mouse sends this chord too (BetterMouse).
+wm.keymap.set(main .. "Y", wm.cmd.toggleOverview())
+-- Zen mode, on or off: centers the focused column and dims the other windows.
+wm.keymap.set(main .. "Period", wm.act.launch({ "/bin/sh", "/Users/tolki/.config/omniwm/zen.sh" }))
 
 -- WORKSPACES
 

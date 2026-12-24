@@ -1,17 +1,17 @@
 { pkgs, username, ... }:
 
 let
-  # The Finder's grid: large previews, close together. These values sit inside a
-  # dictionary with many others, which `system.defaults` would replace as a
-  # whole. The Finder reads them when it starts, so it restarts, but only when
-  # a value changed.
-  finderGrid = pkgs.writeShellScript "finder-grid" ''
+  # The Finder's columns, wider than the default of 245, and its icon grid: large
+  # previews, close together. These values sit inside dictionaries with many
+  # others, which `system.defaults` would replace as a whole. The Finder reads
+  # them when it starts, so it restarts, but only when a value changed.
+  finderViews = pkgs.writeShellScript "finder-views" ''
     plist=$(mktemp)
     trap 'rm -f "$plist"' EXIT
     /usr/bin/defaults export com.apple.finder "$plist" || exit 0
     changed=
     while read -r key type value; do
-      path=":StandardViewSettings:IconViewSettings:$key"
+      path=":$key"
       now=$(/usr/libexec/PlistBuddy -c "Print $path" "$plist" 2>/dev/null)
       # PlistBuddy prints a real number as 176.000000
       [ "''${now%.000000}" = "$value" ] && continue
@@ -19,11 +19,13 @@ let
         /usr/libexec/PlistBuddy -c "Add $path $type $value" "$plist"
       changed=1
     done <<'EOF'
-    iconSize real 176
-    gridSpacing real 20
-    textSize real 12
-    arrangeBy string name
-    showIconPreview bool true
+    StandardViewOptions:ColumnViewOptions:ColumnWidth integer 350
+    FK_StandardViewOptions2:ColumnViewOptions:ColumnWidth integer 350
+    StandardViewSettings:IconViewSettings:iconSize real 176
+    StandardViewSettings:IconViewSettings:gridSpacing real 20
+    StandardViewSettings:IconViewSettings:textSize real 12
+    StandardViewSettings:IconViewSettings:arrangeBy string name
+    StandardViewSettings:IconViewSettings:showIconPreview bool true
     EOF
     if [ -n "$changed" ]; then
       echo >&2 "restarting the Finder..."
@@ -287,7 +289,7 @@ in
         launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- open -g -a BetterMouse || true
       fi
 
-      launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- ${finderGrid}
+      launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- ${finderViews}
     '';
   };
 

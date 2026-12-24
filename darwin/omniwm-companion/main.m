@@ -6,12 +6,15 @@
 //     - the pointer disappears while typing and comes back when it moves
 //   omniwm-companion keymap          shows or hides the keymap drawing
 //   omniwm-companion quake           says that the terminal opens or closes
+//   omniwm-companion point <x> <y>   moves the pointer there, or to the middle of
+//                                    the terminal while it has the focus
 //   omniwm-companion quit <pid>      quits an app as Command + Q does
 //   omniwm-companion render <json> <png>   draws the keymap into a file
 //   omniwm-companion render-border <png>   draws a corner of the terminal border
 //
-// It needs no permission: it reads OmniWM's own event stream, the system's count
-// of key presses (never which key), and pointer movements.
+// The agent needs no permission: it reads OmniWM's own event stream, the system's
+// count of key presses (never which key), and pointer movements. "point" sends a
+// mouse event with the permission of OmniWM, which launches it.
 
 #import <AppKit/AppKit.h>
 #import <IOKit/hidsystem/IOLLEvent.h>
@@ -21,6 +24,8 @@
 static NSString *const kCtl = @"/opt/homebrew/bin/omniwmctl";
 static NSString *const kKeymapNote = @"tolki.omniwm-companion.keymap";
 static NSString *const kQuakeNote = @"tolki.omniwm-companion.quake";
+static NSString *const kPointNote = @"tolki.omniwm-companion.point";
+static NSString *const kPlaceNote = @"tolki.omniwm-companion.place";
 
 static NSColor *Hex(unsigned v) {
   return [NSColor colorWithSRGBRed:((v >> 16) & 255) / 255.0
@@ -172,6 +177,8 @@ static const CGFloat kLine = 2, kGlow = 6, kCorner = 16;
 // Nothing runs while the terminal is closed.
 @interface QuakeBorder : NSObject
 - (void)focusMoved;
+// The frame of the terminal while it has the focus, or an empty one.
+- (NSRect)focusedTerminal;
 @end
 
 @implementation QuakeBorder {
@@ -228,6 +235,10 @@ static NSTimeInterval Now(void) { return NSProcessInfo.processInfo.systemUptime;
   if (!_window || Now() - _shownAt < 0.4) return;
   _focused = NO;
   [self follow];
+}
+
+- (NSRect)focusedTerminal {
+  return _window && _focused ? _terminal : NSZeroRect;
 }
 
 // OmniWM's bar is lower than this and its palette narrower, and its Settings
@@ -304,6 +315,8 @@ static NSTimeInterval Now(void) { return NSProcessInfo.processInfo.systemUptime;
 
 @interface Pointer : NSObject
 @property(copy) void (^onKey)(void);
+// Shows the pointer before "point" moves it.
+- (void)show;
 @end
 
 @implementation Pointer {
@@ -362,6 +375,12 @@ static NSTimeInterval Now(void) { return NSProcessInfo.processInfo.systemUptime;
     CGDisplayShowCursor(CGMainDisplayID());
     _hidden = NO;
   }
+}
+
+- (void)show {
+  // Counts the key press of the chord now, so that it cannot hide the pointer later.
+  [self checkKeys];
+  [self moved];
 }
 
 @end
@@ -620,6 +639,49 @@ static NSDictionary *LoadKeymap(NSString *path) {
 
 #pragma mark - Commands
 
+// Only for a key press that asks for it: moving the pointer on its own made it
+// stutter at the menu bar.
+static int MovePointer(NSPoint asked) {
+  // The agent answers with the place: it shows the pointer, since only the process
+  // that hid it can, and it knows when the Quake terminal has the focus.
+  __block NSPoint place = asked;
+  __block BOOL answered = NO;
+  NSDistributedNotificationCenter *center = NSDistributedNotificationCenter.defaultCenter;
+  [center addObserverForName:kPlaceNote
+                      object:nil
+                       queue:nil
+                  usingBlock:^(NSNotification *note) {
+                    place = NSPointFromString(note.object);
+                    answered = YES;
+                  }];
+  [center postNotificationName:kPointNote object:NSStringFromPoint(asked) userInfo:nil deliverImmediately:YES];
+  NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:0.3];
+  while (!answered && limit.timeIntervalSinceNow > 0) {
+    [NSRunLoop.currentRunLoop runMode:NSDefaultRunLoopMode beforeDate:limit];
+  }
+
+  // A mouse event, and not CGWarpMouseCursorPosition: macOS adds the distance of a
+  // warp to the next movement of the mouse. OmniWM then takes that movement for a
+  // crossing between displays, and throws the pointer to another place. This event
+  // has no movement of its own, so OmniWM sees a jump and starts again from there.
+  if (!CGPreflightPostEventAccess()) {
+    fprintf(stderr, "no permission to move the pointer: OmniWM must launch this command\n");
+    return 1;
+  }
+  CGFloat top = CGDisplayBounds(CGMainDisplayID()).size.height;
+  CGEventRef move = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, CGPointMake(place.x, top - place.y),
+                                            kCGMouseButtonLeft);
+  if (!move) return 1;
+  // The keys of the chord are still down: they are not part of this movement.
+  CGEventSetFlags(move, 0);
+  CGEventSetIntegerValueField(move, kCGMouseEventDeltaX, 0);
+  CGEventSetIntegerValueField(move, kCGMouseEventDeltaY, 0);
+  CGEventPost(kCGHIDEventTap, move);
+  CFRelease(move);
+  usleep(50000); // an event can be lost when its process ends at once
+  return 0;
+}
+
 static int Render(NSString *json, NSString *png) {
   NSDictionary *map = LoadKeymap(json);
   if (!map) {
@@ -657,6 +719,9 @@ int main(int argc, char **argv) {
                                                        deliverImmediately:YES];
       return 0;
     }
+    if ([command isEqual:@"point"] && argc == 4) {
+      return MovePointer(NSMakePoint(atof(argv[2]), atof(argv[3])));
+    }
     if ([command isEqual:@"quit"] && argc == 3) {
       NSRunningApplication *target = [NSRunningApplication runningApplicationWithProcessIdentifier:atoi(argv[2])];
       return [target terminate] ? 0 : 1;
@@ -675,7 +740,7 @@ int main(int argc, char **argv) {
                  : 1;
     }
     if (command.length) {
-      fprintf(stderr, "usage: omniwm-companion [keymap | quake | quit <pid> | render <json> <png> | render-border <png>]\n");
+      fprintf(stderr, "usage: omniwm-companion [keymap | quake | point <x> <y> | quit <pid> | render <json> <png> | render-border <png>]\n");
       return 64;
     }
     FocusEvents *focus = [FocusEvents new];
@@ -688,6 +753,20 @@ int main(int argc, char **argv) {
     pointer.onKey = ^{
       [keymap keyPressed];
     };
+    [NSDistributedNotificationCenter.defaultCenter
+        addObserverForName:kPointNote
+                    object:nil
+                     queue:NSOperationQueue.mainQueue
+                usingBlock:^(NSNotification *note) {
+                  NSRect terminal = [border focusedTerminal];
+                  NSPoint place = NSIsEmptyRect(terminal) ? NSPointFromString(note.object)
+                                                          : NSMakePoint(NSMidX(terminal), NSMidY(terminal));
+                  [pointer show];
+                  [NSDistributedNotificationCenter.defaultCenter postNotificationName:kPlaceNote
+                                                                               object:NSStringFromPoint(place)
+                                                                             userInfo:nil
+                                                                   deliverImmediately:YES];
+                }];
     // launchd stops the agent with SIGTERM: the event stream ends with it.
     signal(SIGTERM, SIG_IGN);
     dispatch_source_t term =

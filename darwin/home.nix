@@ -28,22 +28,32 @@ in
     # Stops /usr/bin/login from printing "Last login: ..." in each new terminal.
     file.".hushlogin".text = "";
 
-    # OmniWM refuses to load an image through a link into the Nix store, so the
-    # system-usage widget gets a real copy of its logo.
-    activation.omniwmLogo = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      run install -m 644 ${./dotfiles/omniwm/m5-ultra.png} \
-        "$HOME/.config/omniwm/shell/widgets/system-usage/m5-ultra.png"
-    '';
+    activation = {
+      # OmniWM refuses to load an image through a link into the Nix store, so the
+      # system-usage widget gets a real copy of its logo.
+      omniwmLogo = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        run install -m 644 ${./dotfiles/omniwm/m5-ultra.png} \
+          "$HOME/.config/omniwm/shell/widgets/system-usage/m5-ultra.png"
+      '';
 
-    # settings.luau reads the size of the Quake terminal from this file, which
-    # quake-size.sh rewrites. OmniWM refuses its settings when it is missing.
-    activation.omniwmQuakeSize = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      if [ ! -e "$HOME/.config/omniwm/quake.luau" ]; then
-        run cp ${pkgs.writeText "quake.luau" "return { width = 53.44, height = 95.00 }\n"} \
-          "$HOME/.config/omniwm/quake.luau"
-        run chmod u+w "$HOME/.config/omniwm/quake.luau"
-      fi
-    '';
+      # settings.luau reads the size of the Quake terminal from this file, which
+      # quake-size.sh rewrites. OmniWM refuses its settings when it is missing.
+      omniwmQuakeSize = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        if [ ! -e "$HOME/.config/omniwm/quake.luau" ]; then
+          run cp ${pkgs.writeText "quake.luau" "return { width = 53.44, height = 95.00 }\n"} \
+            "$HOME/.config/omniwm/quake.luau"
+          run chmod u+w "$HOME/.config/omniwm/quake.luau"
+        fi
+      '';
+
+      # The same for the displays that zen mode centers, which zen.sh rewrites.
+      omniwmZen = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        if [ ! -e "$HOME/.config/omniwm/zen.luau" ]; then
+          run cp ${pkgs.writeText "zen.luau" "return {}\n"} "$HOME/.config/omniwm/zen.luau"
+          run chmod u+w "$HOME/.config/omniwm/zen.luau"
+        fi
+      '';
+    };
   };
 
   # The terminal border, the pointer and the keymap drawing around OmniWM (see main.m)
@@ -75,6 +85,7 @@ in
     "omniwm/companion".source = lib.getExe omniwm-companion;
     "omniwm/scratchpad.sh".source = ./dotfiles/omniwm/scratchpad.sh;
     "omniwm/quake-size.sh".source = ./dotfiles/omniwm/quake-size.sh;
+    "omniwm/zen.sh".source = ./dotfiles/omniwm/zen.sh;
     # Workspace bar widgets, linked file by file: shell/shell.luau, which
     # places them, and the rest of shell/ stay writable for the Settings UI.
     "omniwm/shell/widgets" = {

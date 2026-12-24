@@ -124,10 +124,14 @@ hyprctl reload && hyprctl configerrors
   `omniwm-companion render <json> <png>`.
 - `darwin/omniwm-companion/` is a small agent in Objective-C, started by
   launchd: the border of the Quake terminal, the pointer that hides while typing,
-  and the keymap drawing. It must never move the pointer: that made it stutter at
-  the menu bar.
-  It must never become the active app, and it must need no macOS permission: a
-  new build has a new signature, which would lose the permission.
+  and the keymap drawing. It must never move the pointer on its own: that made it
+  stutter at the menu bar. The one exception is Control + Option + U, which moves it
+  once to the focused window. Keep `moveMouseToFocusedWindow` of OmniWM off.
+  That move is a mouse event, not `CGWarpMouseCursorPosition`: after a warp, OmniWM
+  takes the next movement for a crossing between displays and throws the pointer away.
+  It must never become the active app, and the agent must need no macOS permission: a
+  new build has a new signature, which would lose the permission. The `point` command
+  uses the permission of OmniWM, which launches it, so it does nothing from launchd.
 - `darwin/dotfiles/omniwm/scratchpad.sh` opens the scratchpad of one app. Both
   `init.luau` and the Leader Key call it.
 - Resizing or opening a window must not change the others: keep
@@ -135,6 +139,9 @@ hyprctl reload && hyprctl configerrors
 - The Quake terminal is the same square on both displays, although OmniWM has
   one pair of percentages. `settings.luau` reads them from `quake.luau` beside
   it, which `quake-size.sh` rewrites when the terminal opens on another display.
+- Zen mode (Control + Option + Period) is `zen.sh`. It dims the other windows and
+  lists the displays to center in `zen.luau`, which `settings.luau` reads for
+  `monitorNiriOverrides`. OmniWM refuses its settings when that file is missing.
 - OmniWM's `~/.config/omniwm/settings.luau` is not in this repository: the
   Settings UI writes it. Its shortcuts use the same modifiers as `init.luau`.
   Do not bind Option alone with a letter: the right Option key of the keyboard's
