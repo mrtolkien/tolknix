@@ -36,6 +36,7 @@
       "tailscale-app"
       "orbstack" # Docker engine and CLI
       "bettermouse"
+      "betterdisplay"
 
       # Making
       "freecad"
