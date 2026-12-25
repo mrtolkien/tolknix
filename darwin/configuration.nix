@@ -33,6 +33,17 @@ let
       /usr/bin/killall Finder || true
     fi
   '';
+
+  # Points every network service at the proxy file of ipv4-fallback (home.nix).
+  # macOS connects directly when that program does not answer.
+  proxyFile = pkgs.writeShellScript "proxy-file" ''
+    url=http://127.0.0.1:14240/proxy.pac
+    /usr/sbin/networksetup -listallnetworkservices | tail -n +2 | sed 's/^\*//' | while read -r service; do
+      now=$(/usr/sbin/networksetup -getautoproxyurl "$service" | tr '\n' ' ')
+      [ "$now" = "URL: $url Enabled: Yes " ] && continue
+      /usr/sbin/networksetup -setautoproxyurl "$service" "$url" || true
+    done
+  '';
 in
 {
   # Nix is installed and updated by the Determinate installer, so nix-darwin
@@ -290,6 +301,8 @@ in
       fi
 
       launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- ${finderViews}
+
+      ${proxyFile}
     '';
   };
 

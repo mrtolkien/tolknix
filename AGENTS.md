@@ -50,6 +50,7 @@ files must be `git add`ed first, or the flake does not see them.
 | `darwin/packages.nix`      | macOS-only packages                                 |
 | `darwin/apps.nix`          | Homebrew casks: the graphical applications         |
 | `darwin/file-hand/`        | Drags and copies files from Yazi to macOS apps      |
+| `darwin/ipv4-fallback/`    | Proxy for the lost IPv4 connections of the home line |
 | `darwin/patches/`          | Patches for Nix packages                            |
 | `darwin/omniwm-companion/` | Small agent that completes OmniWM (see its main.m)  |
 | `linux/home.nix`           | Linux home-manager entry: identity, locale, Nix GC  |
@@ -177,3 +178,9 @@ hyprctl reload && hyprctl configerrors
   platform.
 - Ghostty loads `darwin.conf` through an optional include at the end of the
   shared config.
+- `darwin/ipv4-fallback/` is a local proxy (port 14240), because the home line loses new
+  IPv4 connections. It connects directly, and after 0.3 s without an answer also through
+  an SSH tunnel to a server (port 14241). Only lost connections may use the server, never
+  all traffic. macOS reads its `/proxy.pac`, fish sets `HTTPS_PROXY`, and git has a proxy
+  for GitHub. `curl http://127.0.0.1:14240/status` counts each way. The server is the host
+  `ipv4-fallback` in `~/.ssh/config`: this repository is public, so its address stays out.

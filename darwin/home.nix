@@ -8,6 +8,9 @@
 let
   omniwm-companion = pkgs.callPackage ./omniwm-companion { };
   file-hand = lib.getExe (pkgs.callPackage ./file-hand { });
+  ipv4-fallback = pkgs.callPackage ./ipv4-fallback { };
+  # The port that ipv4-fallback listens on; configuration.nix names it too
+  proxy = "http://127.0.0.1:14240";
 in
 {
   # macOS-specific home-manager configuration
@@ -56,14 +59,59 @@ in
     };
   };
 
-  # The terminal border, the pointer and the keymap drawing around OmniWM (see main.m)
-  launchd.agents.omniwm-companion = {
-    enable = true;
-    config = {
-      ProgramArguments = [ (lib.getExe omniwm-companion) ];
-      RunAtLoad = true;
-      KeepAlive = true;
-      ProcessType = "Interactive";
+  launchd.agents = {
+    # The terminal border, the pointer and the keymap drawing around OmniWM (see main.m)
+    omniwm-companion = {
+      enable = true;
+      config = {
+        ProgramArguments = [ (lib.getExe omniwm-companion) ];
+        RunAtLoad = true;
+        KeepAlive = true;
+        ProcessType = "Interactive";
+      };
+    };
+
+    # The home line loses some new IPv4 connections. This proxy connects directly,
+    # and through a server only when nothing answers (see main.go).
+    ipv4-fallback = {
+      enable = true;
+      config = {
+        ProgramArguments = [ (lib.getExe ipv4-fallback) ];
+        RunAtLoad = true;
+        KeepAlive = true;
+        ProcessType = "Interactive";
+        StandardErrorPath = "/Users/${username}/Library/Logs/ipv4-fallback.log";
+      };
+    };
+
+    # Its tunnel to the server, over IPv6. The host `ipv4-fallback` is in
+    # ~/.ssh/config, which is not in this public repository.
+    ipv4-fallback-tunnel = {
+      enable = true;
+      config = {
+        ProgramArguments = [
+          "/usr/bin/ssh"
+          "-N"
+          "-D"
+          "127.0.0.1:14241"
+          "-o"
+          "BatchMode=yes"
+          "-o"
+          "ExitOnForwardFailure=yes"
+          "-o"
+          "ConnectTimeout=10"
+          "-o"
+          "ServerAliveInterval=10"
+          "-o"
+          "ServerAliveCountMax=2"
+          "ipv4-fallback"
+        ];
+        RunAtLoad = true;
+        KeepAlive = true;
+        ThrottleInterval = 10;
+        ProcessType = "Interactive";
+        StandardErrorPath = "/Users/${username}/Library/Logs/ipv4-fallback-tunnel.log";
+      };
     };
   };
 
@@ -96,6 +144,9 @@ in
 
   # macOS-specific program overrides
   programs = {
+    # GitHub has no IPv6. Set here too, for programs that start git without a shell.
+    git.settings.http."https://github.com".proxy = proxy;
+
     yazi = {
       # Yazi has no setting to hide some files only
       # (https://github.com/sxyazi/yazi/issues/3835). The patch leaves .DS_Store
@@ -154,6 +205,10 @@ in
         fish_add_path ~/Development/flutter/bin
         fish_add_path ~/.fvm_flutter/bin
         fish_add_path ~/.omlx/bin # oMLX
+
+        # Command-line tools do not read the proxy settings of macOS
+        set -gx HTTPS_PROXY ${proxy}
+        set -gx NO_PROXY localhost,127.0.0.1,::1,.local,.ts.net,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10
       '';
     };
   };
